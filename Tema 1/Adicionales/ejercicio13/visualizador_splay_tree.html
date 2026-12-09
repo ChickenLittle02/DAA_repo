@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador de Análisis Amortizado: Splay Tree</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        code, pre, .font-mono {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Style custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                <span class="p-2 bg-indigo-600 rounded-lg text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </span>
+                Análisis Amortizado de Splay Tree <span class="text-xs bg-indigo-500/20 text-indigo-400 font-mono px-2 py-0.5 rounded border border-indigo-500/30">camino(N)</span>
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">Demostración del Potencial $\Phi(D) = \sum \log_2(s(v))$ y costo de accesos $1 \to N$</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <label class="text-xs text-slate-400">Nodos (N):</label>
+            <select id="nodeCountSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <option value="5">N = 5</option>
+                <option value="8">N = 8</option>
+                <option value="10" selected>N = 10 (Estándar)</option>
+                <option value="12">N = 12</option>
+                <option value="15">N = 15</option>
+            </select>
+            <button id="resetBtn" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Reiniciar
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container Grid -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 lg:p-6">
+        
+        <!-- Left Panel: Tree & Controls (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- Interactive Control Bar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="stepBtn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-xs shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                        Paso Individual (Rotación)
+                    </button>
+                    <button id="splayTargetBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
+                        <span id="splayTargetText">Splay Clave 1 Completo</span>
+                    </button>
+                    <button id="autoPlayBtn" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium rounded-lg text-xs border border-slate-700 flex items-center gap-1.5 transition">
+                        <svg id="playIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
+                        <span id="playText">Auto 1..N</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">Velocidad:</span>
+                    <input type="range" id="speedSlider" min="100" max="1500" value="600" class="w-24 accent-indigo-500 bg-slate-800">
+                </div>
+            </div>
+
+            <!-- Canvas Visualization Frame -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex-1 flex flex-col justify-between relative shadow-lg min-h-[420px]">
+                <!-- Step Status Overlay -->
+                <div class="flex justify-between items-center text-xs font-mono bg-slate-950/80 backdrop-blur border border-slate-800 rounded-lg p-2.5 mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-400">Splay Actual:</span>
+                        <span id="currentAccessTarget" class="text-indigo-400 font-bold">1</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-400">Última Operación:</span>
+                        <span id="lastOperationTag" class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-amber-500/30">Ninguna</span>
+                    </div>
+                </div>
+
+                <!-- Main Canvas -->
+                <div class="relative flex-1 w-full h-full min-h-[350px]">
+                    <canvas id="treeCanvas" class="w-full h-full block rounded-lg"></canvas>
+                </div>
+
+                <!-- Legend -->
+                <div class="mt-2 pt-2 border-t border-slate-800 flex flex-wrap gap-4 text-[11px] text-slate-400 justify-center">
+                    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-indigo-500 inline-block"></span> Nodo Activo (Objetivo)</div>
+                    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Abuelo / Padre en Rotación</div>
+                    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500 inline-block"></span> Nodo Normal</div>
+                    <div class="flex items-center gap-1.5"><span class="text-indigo-400 font-mono">s(v)</span> = Tamaño de Subárbol</div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Panel: Analytics, Metrics & Charts (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Realtime Metrics Grid -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1 flex items-center justify-between">
+                        <span>Potencial $\Phi(D)$</span>
+                        <span class="text-[10px] text-indigo-400 font-mono">Σ log₂(s(v))</span>
+                    </div>
+                    <div id="phiValueDisplay" class="text-2xl font-bold font-mono text-indigo-400">0.00</div>
+                    <div class="text-[10px] text-slate-500 mt-1 flex justify-between">
+                        <span>Inicial: <span id="phiInitialDisplay" class="font-mono">0.0</span></span>
+                        <span>ΔΦ: <span id="deltaPhiDisplay" class="font-mono text-slate-300">0.0</span></span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1 flex items-center justify-between">
+                        <span>Rotaciones Reales</span>
+                        <span class="text-[10px] text-amber-400 font-mono">Costo Σ cᵢ</span>
+                    </div>
+                    <div id="realCostDisplay" class="text-2xl font-bold font-mono text-amber-400">0</div>
+                    <div class="text-[10px] text-slate-500 mt-1 flex justify-between">
+                        <span>Promedio/Acceso: <span id="avgCostDisplay" class="font-mono text-slate-300">0.0</span></span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1">Cota Teórica Lema</div>
+                    <div id="theoreticalBoundDisplay" class="text-lg font-bold font-mono text-slate-300">0.0</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">4N log₂N + N</div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+                    <div class="text-xs text-slate-400 mb-1">Razón Cota / Medido</div>
+                    <div id="boundRatioDisplay" class="text-lg font-bold font-mono text-emerald-400">0.0 x</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Holgura de la Cota</div>
+                </div>
+            </div>
+
+            <!-- Dynamic Chart Container -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col flex-1 shadow-lg min-h-[240px]">
+                <h3 class="text-xs font-semibold text-slate-300 mb-3 flex items-center justify-between">
+                    <span>Evolución del Potencial $\Phi(D)$ y Costo Acumulado</span>
+                    <span class="text-[10px] text-slate-500 font-mono">Paso a Paso</span>
+                </h3>
+                <div class="relative flex-1 w-full h-full min-h-[160px]">
+                    <canvas id="chartCanvas" class="w-full h-full block rounded-lg"></canvas>
+                </div>
+            </div>
+
+            <!-- Algorithmic Step Log -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-2 max-h-[220px]">
+                <div class="flex justify-between items-center mb-1">
+                    <h3 class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        Registro de Rotaciones y Amortización
+                    </h3>
+                    <span id="logCounter" class="text-[10px] font-mono text-slate-500">0 eventos</span>
+                </div>
+                <div id="logConsole" class="flex-1 overflow-y-auto font-mono text-[11px] space-y-1.5 pr-2 bg-slate-950 p-3 rounded-lg border border-slate-800/80">
+                    <div class="text-slate-500 italic">Inicializado árbol camino(10). Haz clic en 'Paso Individual' o 'Splay Clave 1'.</div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- JavaScript Application Code -->
+    <script>
+        /**
+         * Tree Node Class
+         */
+        class Node {
+            constructor(key) {
+                self = this;
+                this.key = key;
+                this.left = null;
+                this.right = null;
+                this.parent = null;
+                
+                // Visual layout positions
+                this.x = 0;
+                this.y = 0;
+                this.targetX = 0;
+                this.targetY = 0;
+                
+                // Size of subtree
+                this.size = 1;
+            }
+        }
+
+        /**
+         * Splay Tree Interactive Engine
+         */
+        class SplayTreeEngine {
+            constructor(n = 10) {
+                this.N = n;
+                this.root = null;
+                this.nodesMap = new Map();
+                
+                // Analytics & State
+                this.totalRotations = 0;
+                this.accessIndex = 1; // Access elements 1..N sequentially
+                this.history = []; // History for chart
+                this.phiInitial = 0;
+                this.lastOperationType = 'Ninguna';
+                this.activeNodes = { target: null, parent: null, grandParent: null };
+                
+                this.isAutoPlaying = false;
+                this.autoTimer = null;
+                
+                this.initTree();
+            }
+
+            initTree() {
+                this.nodesMap.clear();
+                this.totalRotations = 0;
+                this.accessIndex = 1;
+                this.history = [];
+                this.lastOperationType = 'Inicialización';
+                this.activeNodes = { target: null, parent: null, grandParent: null };
+
+                // Build degenerate path(n): root is N, each k is left child of k+1
+                let prev = null;
+                for (let k = 1; k <= this.N; k++) {
+                    const node = new Node(k);
+                    this.nodesMap.set(k, node);
+                }
+
+                // Connect root N down to 1
+                for (let k = this.N; k >= 2; k--) {
+                    const parentNode = this.nodesMap.get(k);
+                    const childNode = this.nodesMap.get(k - 1);
+                    parentNode.left = childNode;
+                    childNode.parent = parentNode;
+                }
+                this.root = this.nodesMap.get(this.N);
+
+                this.updateSizes(this.root);
+                this.phiInitial = this.calculatePotential(this.root);
+
+                // Initial history log point
+                this.recordHistory(0, 0);
+            }
+
+            updateSizes(node) {
+                if (!node) return 0;
+                node.size = 1 + this.updateSizes(node.left) + this.updateSizes(node.right);
+                return node.size;
+            }
+
+            calculatePotential(node) {
+                if (!node) return 0;
+                return Math.log2(node.size) + this.calculatePotential(node.left) + this.calculatePotential(node.right);
+            }
+
+            rotateLeft(x) {
+                const y = x.right;
+                if (!y) return;
+
+                x.right = y.left;
+                if (y.left) y.left.parent = x;
+
+                y.parent = x.parent;
+                if (!x.parent) {
+                    this.root = y;
+                } else if (x === x.parent.left) {
+                    x.parent.left = y;
+                } else {
+                    x.parent.right = y;
+                }
+
+                y.left = x;
+                x.parent = y;
+
+                this.updateSizes(x);
+                this.updateSizes(y);
+                this.totalRotations++;
+            }
+
+            rotateRight(x) {
+                const y = x.left;
+                if (!y) return;
+
+                x.left = y.right;
+                if (y.right) y.right.parent = x;
+
+                y.parent = x.parent;
+                if (!x.parent) {
+                    this.root = y;
+                } else if (x === x.parent.right) {
+                    x.parent.right = y;
+                } else {
+                    x.parent.left = y;
+                }
+
+                y.right = x;
+                x.parent = y;
+
+                this.updateSizes(x);
+                this.updateSizes(y);
+                this.totalRotations++;
+            }
+
+            /**
+             * Performs ONE single step of rotation towards bringing target to root
+             * Returns true if more rotations are needed, false if target reached root
+             */
+            stepSplay(targetKey) {
+                const x = this.nodesMap.get(targetKey);
+                if (!x || x === this.root) {
+                    this.activeNodes = { target: null, parent: null, grandParent: null };
+                    return false;
+                }
+
+                const p = x.parent;
+                const g = p ? p.parent : null;
+
+                this.activeNodes = { target: x.key, parent: p ? p.key : null, grandParent: g ? g.key : null };
+
+                if (!g) {
+                    // ZIG Step
+                    if (p.left === x) {
+                        this.rotateRight(p);
+                        this.lastOperationType = `Zig Derecho en (${x.key})`;
+                    } else {
+                        this.rotateLeft(p);
+                        this.lastOperationType = `Zig Izquierdo en (${x.key})`;
+                    }
+                } else if (g.left === p && p.left === x) {
+                    // ZIG-ZIG (Left-Left)
+                    this.rotateRight(g);
+                    this.rotateRight(p);
+                    this.lastOperationType = `Zig-Zig Derecho en (${x.key})`;
+                } else if (g.right === p && p.right === x) {
+                    // ZIG-ZIG (Right-Right)
+                    this.rotateLeft(g);
+                    this.rotateLeft(p);
+                    this.lastOperationType = `Zig-Zig Izquierdo en (${x.key})`;
+                } else if (g.left === p && p.right === x) {
+                    // ZIG-ZAG (Left-Right)
+                    this.rotateLeft(p);
+                    this.rotateRight(g);
+                    this.lastOperationType = `Zig-Zag en (${x.key})`;
+                } else {
+                    // ZIG-ZAG (Right-Left)
+                    this.rotateRight(p);
+                    this.rotateLeft(g);
+                    this.lastOperationType = `Zig-Zag en (${x.key})`;
+                }
+
+                this.updateSizes(this.root);
+                return x !== this.root;
+            }
+
+            recordHistory(accessNum, stepNum) {
+                const currentPhi = this.calculatePotential(this.root);
+                this.history.push({
+                    access: accessNum,
+                    step: stepNum,
+                    rotations: this.totalRotations,
+                    phi: currentPhi,
+                    deltaPhi: currentPhi - this.phiInitial,
+                    op: this.lastOperationType
+                });
+            }
+        }
+
+        /**
+         * UI Visualizer Engine (Canvas Drawing & Charting)
+         */
+        class SplayVisualizer {
+            constructor() {
+                this.engine = new SplayTreeEngine(10);
+                
+                // Canvas elements
+                this.treeCanvas = document.getElementById('treeCanvas');
+                this.treeCtx = this.treeCanvas.getContext('2d');
+                
+                this.chartCanvas = document.getElementById('chartCanvas');
+                this.chartCtx = this.chartCanvas.getContext('2d');
+                
+                // Animation loop & timing
+                this.animationSpeed = 600;
+                
+                this.bindEvents();
+                this.resizeCanvases();
+                this.updateUI();
+                
+                // Start Render Loop
+                requestAnimationFrame(() => this.renderLoop());
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => this.resizeCanvases());
+
+                document.getElementById('nodeCountSelect').addEventListener('change', (e) => {
+                    const val = parseInt(e.target.value, 10);
+                    this.engine = new SplayTreeEngine(val);
+                    this.updateUI();
+                    this.addLog(`Reconfigurado árbol a N = ${val}.`, 'system');
+                });
+
+                document.getElementById('resetBtn').addEventListener('click', () => {
+                    this.stopAutoPlay();
+                    this.engine.initTree();
+                    this.updateUI();
+                    this.addLog('Árbol y métricas reiniciados a camino(N).', 'system');
+                });
+
+                document.getElementById('stepBtn').addEventListener('click', () => {
+                    this.executeSingleStep();
+                });
+
+                document.getElementById('splayTargetBtn').addEventListener('click', () => {
+                    this.executeFullTargetSplay();
+                });
+
+                document.getElementById('autoPlayBtn').addEventListener('click', () => {
+                    if (this.engine.isAutoPlaying) {
+                        this.stopAutoPlay();
+                    } else {
+                        this.startAutoPlay();
+                    }
+                });
+
+                document.getElementById('speedSlider').addEventListener('input', (e) => {
+                    this.animationSpeed = 1600 - parseInt(e.target.value, 10);
+                });
+            }
+
+            resizeCanvases() {
+                const rectTree = this.treeCanvas.parentElement.getBoundingClientRect();
+                this.treeCanvas.width = rectTree.width * window.devicePixelRatio;
+                this.treeCanvas.height = rectTree.height * window.devicePixelRatio;
+                this.treeCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+                const rectChart = this.chartCanvas.parentElement.getBoundingClientRect();
+                this.chartCanvas.width = rectChart.width * window.devicePixelRatio;
+                this.chartCanvas.height = rectChart.height * window.devicePixelRatio;
+                this.chartCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+                this.drawTree();
+                this.drawChart();
+            }
+
+            executeSingleStep() {
+                if (this.engine.accessIndex > this.engine.N) {
+                    this.addLog('Secuencia completada (1 a N). Reinicia para repetir.', 'warning');
+                    return;
+                }
+
+                const target = this.engine.accessIndex;
+                const hasMore = this.engine.stepSplay(target);
+
+                this.engine.recordHistory(target, this.engine.totalRotations);
+                this.addLog(`Rotación en splay(${target}): ${this.engine.lastOperationType}. Rotaciones acumuladas: ${this.engine.totalRotations}`, 'op');
+
+                if (!hasMore) {
+                    this.addLog(`✓ Finalizado Splay de la clave (${target}). Raíz alcanzada.`, 'success');
+                    this.engine.accessIndex++;
+                }
+
+                this.updateUI();
+            }
+
+            executeFullTargetSplay() {
+                if (this.engine.accessIndex > this.engine.N) return;
+                
+                const target = this.engine.accessIndex;
+                let steps = 0;
+                while (this.engine.stepSplay(target)) {
+                    steps++;
+                }
+                this.engine.recordHistory(target, this.engine.totalRotations);
+                this.addLog(`✓ Splay de clave ${target} completado en ${steps + 1} rotaciones.`, 'success');
+                
+                this.engine.accessIndex++;
+                this.updateUI();
+            }
+
+            startAutoPlay() {
+                if (this.engine.accessIndex > this.engine.N) {
+                    this.engine.initTree();
+                }
+
+                this.engine.isAutoPlaying = true;
+                document.getElementById('playText').innerText = 'Pausar';
+                document.getElementById('playIcon').innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>`;
+
+                const playInterval = () => {
+                    if (!this.engine.isAutoPlaying) return;
+
+                    if (this.engine.accessIndex <= this.engine.N) {
+                        this.executeSingleStep();
+                        this.engine.autoTimer = setTimeout(playInterval, this.animationSpeed);
+                    } else {
+                        this.stopAutoPlay();
+                    }
+                };
+
+                playInterval();
+            }
+
+            stopAutoPlay() {
+                this.engine.isAutoPlaying = false;
+                if (this.engine.autoTimer) clearTimeout(this.engine.autoTimer);
+                document.getElementById('playText').innerText = 'Auto 1..N';
+                document.getElementById('playIcon').innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>`;
+            }
+
+            updateUI() {
+                const targetText = document.getElementById('splayTargetText');
+                const targetTag = document.getElementById('currentAccessTarget');
+                const lastOpTag = document.getElementById('lastOperationTag');
+
+                if (this.engine.accessIndex <= this.engine.N) {
+                    targetText.innerText = `Splay Clave ${this.engine.accessIndex} Completo`;
+                    targetTag.innerText = `${this.engine.accessIndex} / ${this.engine.N}`;
+                } else {
+                    targetText.innerText = `Secuencia Terminada`;
+                    targetTag.innerText = `Fin (N=${this.engine.N})`;
+                }
+
+                lastOpTag.innerText = this.engine.lastOperationType;
+
+                // Metrics
+                const currentPhi = this.engine.calculatePotential(this.engine.root);
+                document.getElementById('phiValueDisplay').innerText = currentPhi.toFixed(2);
+                document.getElementById('phiInitialDisplay').innerText = this.engine.phiInitial.toFixed(2);
+                
+                const delta = currentPhi - this.engine.phiInitial;
+                const deltaEl = document.getElementById('deltaPhiDisplay');
+                deltaEl.innerText = (delta >= 0 ? '+' : '') + delta.toFixed(2);
+                deltaEl.className = `font-mono ${delta >= 0 ? 'text-emerald-400' : 'text-amber-400'}`;
+
+                document.getElementById('realCostDisplay').innerText = this.engine.totalRotations;
+                
+                const executedAccesses = Math.max(1, this.engine.accessIndex - 1);
+                const avgCost = (this.engine.totalRotations / executedAccesses).toFixed(2);
+                document.getElementById('avgCostDisplay').innerText = avgCost;
+
+                // Theoretical bound: 4N log2(N) + N
+                const n = this.engine.N;
+                const theoBound = 4 * n * Math.log2(n) + n;
+                document.getElementById('theoreticalBoundDisplay').innerText = theoBound.toFixed(1);
+
+                const ratio = this.engine.totalRotations > 0 ? (theoBound / this.engine.totalRotations).toFixed(1) : '∞';
+                document.getElementById('boundRatioDisplay').innerText = `${ratio} x`;
+
+                this.calculateNodePositions();
+                this.drawTree();
+                this.drawChart();
+            }
+
+            /**
+             * Layout calculation for binary tree visualization
+             */
+            calculateNodePositions() {
+                const width = this.treeCanvas.width / window.devicePixelRatio;
+                const height = this.treeCanvas.height / window.devicePixelRatio;
+
+                if (!this.engine.root) return;
+
+                const levelHeight = Math.min(50, (height - 80) / (this.engine.N + 1));
+                
+                // Helper to assign positions based on inorder traversal for X
+                let inorderCounter = 0;
+                const setPositions = (node, depth) => {
+                    if (!node) return;
+                    setPositions(node.left, depth + 1);
+
+                    inorderCounter++;
+                    node.targetX = (inorderCounter / (this.engine.N + 1)) * (width - 60) + 30;
+                    node.targetY = depth * levelHeight + 40;
+
+                    // Smooth transition or direct assign
+                    if (node.x === 0 && node.y === 0) {
+                        node.x = node.targetX;
+                        node.y = node.targetY;
+                    }
+
+                    setPositions(node.right, depth + 1);
+                };
+
+                setPositions(this.engine.root, 0);
+            }
+
+            renderLoop() {
+                // Smooth position interpolation
+                this.engine.nodesMap.forEach(node => {
+                    node.x += (node.targetX - node.x) * 0.2;
+                    node.y += (node.targetY - node.y) * 0.2;
+                });
+
+                this.drawTree();
+                requestAnimationFrame(() => this.renderLoop());
+            }
+
+            drawTree() {
+                const ctx = this.treeCtx;
+                const width = this.treeCanvas.width / window.devicePixelRatio;
+                const height = this.treeCanvas.height / window.devicePixelRatio;
+
+                ctx.clearRect(0, 0, width, height);
+
+                if (!this.engine.root) return;
+
+                // 1. Draw Edges
+                ctx.lineWidth = 2;
+                this.engine.nodesMap.forEach(node => {
+                    if (node.left) {
+                        ctx.strokeStyle = '#334155';
+                        ctx.beginPath();
+                        ctx.moveTo(node.x, node.y);
+                        ctx.lineTo(node.left.x, node.left.y);
+                        ctx.stroke();
+                    }
+                    if (node.right) {
+                        ctx.strokeStyle = '#334155';
+                        ctx.beginPath();
+                        ctx.moveTo(node.x, node.y);
+                        ctx.lineTo(node.right.x, node.right.y);
+                        ctx.stroke();
+                    }
+                });
+
+                // 2. Draw Nodes
+                const active = this.engine.activeNodes;
+                const currentTargetKey = this.engine.accessIndex;
+
+                this.engine.nodesMap.forEach(node => {
+                    const isTarget = node.key === currentTargetKey;
+                    const isParent = node.key === active.parent || node.key === active.grandParent;
+
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, 16, 0, Math.PI * 2);
+
+                    // Fill Colors
+                    if (isTarget) {
+                        ctx.fillStyle = '#6366f1'; // Indigo bright
+                        ctx.shadowColor = '#6366f1';
+                        ctx.shadowBlur = 12;
+                    } else if (isParent) {
+                        ctx.fillStyle = '#f59e0b'; // Amber bright
+                        ctx.shadowColor = '#f59e0b';
+                        ctx.shadowBlur = 8;
+                    } else {
+                        ctx.fillStyle = '#1e293b'; // Slate dark
+                        ctx.shadowColor = 'transparent';
+                        ctx.shadowBlur = 0;
+                    }
+                    ctx.fill();
+
+                    // Stroke
+                    ctx.lineWidth = isTarget || isParent ? 2.5 : 1.5;
+                    ctx.strokeStyle = isTarget ? '#818cf8' : (isParent ? '#fbbf24' : '#475569');
+                    ctx.stroke();
+                    ctx.shadowBlur = 0; // Reset shadow
+
+                    // Node Key Text
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(node.key, node.x, node.y);
+
+                    // Subtree Size Badge s(v)
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '10px "Fira Code", monospace';
+                    ctx.fillText(`s=${node.size}`, node.x + 24, node.y + 2);
+                });
+            }
+
+            drawChart() {
+                const ctx = this.chartCtx;
+                const width = this.chartCanvas.width / window.devicePixelRatio;
+                const height = this.chartCanvas.height / window.devicePixelRatio;
+
+                ctx.clearRect(0, 0, width, height);
+
+                const history = this.engine.history;
+                if (history.length < 2) return;
+
+                const padding = { top: 20, right: 30, bottom: 30, left: 40 };
+                const chartWidth = width - padding.left - padding.right;
+                const chartHeight = height - padding.top - padding.bottom;
+
+                // Max values for auto-scaling
+                const maxRotations = Math.max(10, ...history.map(h => h.rotations));
+                const maxPhi = Math.max(10, ...history.map(h => h.phi));
+                const maxY = Math.max(maxRotations, maxPhi) * 1.15;
+
+                // Draw Grid
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= 4; i++) {
+                    const y = padding.top + (chartHeight / 4) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(padding.left, y);
+                    ctx.lineTo(width - padding.right, y);
+                    ctx.stroke();
+
+                    // Y Axis labels
+                    const val = (maxY - (maxY / 4) * i).toFixed(0);
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '10px "Fira Code", monospace';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(val, padding.left - 8, y + 3);
+                }
+
+                // X Scale & Mapping
+                const getX = (index) => padding.left + (index / (history.length - 1)) * chartWidth;
+                const getY = (val) => padding.top + chartHeight - (val / maxY) * chartHeight;
+
+                // 1. Draw Rotations Line (Amber)
+                ctx.beginPath();
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2;
+                history.forEach((h, i) => {
+                    const x = getX(i);
+                    const y = getY(h.rotations);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+
+                // 2. Draw Potential Line (Indigo)
+                ctx.beginPath();
+                ctx.strokeStyle = '#6366f1';
+                ctx.lineWidth = 2;
+                history.forEach((h, i) => {
+                    const x = getX(i);
+                    const y = getY(h.phi);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+
+                // Draw Dots
+                history.forEach((h, i) => {
+                    const x = getX(i);
+                    
+                    // Rotations dot
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.arc(x, getY(h.rotations), 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Phi dot
+                    ctx.fillStyle = '#6366f1';
+                    ctx.beginPath();
+                    ctx.arc(x, getY(h.phi), 3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Legend on Top Right of Chart
+                ctx.font = '10px Inter, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#6366f1';
+                ctx.fillText('● Potencial Φ(D)', width - padding.right - 90, padding.top - 5);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillText('● Rotaciones cᵢ', width - padding.right, padding.top - 5);
+            }
+
+            addLog(msg, type = 'info') {
+                const consoleEl = document.getElementById('logConsole');
+                const counterEl = document.getElementById('logCounter');
+                
+                const entry = document.createElement('div');
+                entry.className = 'flex items-start gap-2 border-b border-slate-900/50 pb-1';
+
+                let color = 'text-slate-300';
+                let icon = '•';
+                if (type === 'success') { color = 'text-emerald-400'; icon = '✓'; }
+                if (type === 'op') { color = 'text-amber-400'; icon = '⚡'; }
+                if (type === 'warning') { color = 'text-rose-400'; icon = '⚠'; }
+                if (type === 'system') { color = 'text-indigo-400'; icon = '⚙'; }
+
+                entry.innerHTML = `<span class="${color}">${icon}</span> <span class="${color}">${msg}</span>`;
+                consoleEl.appendChild(entry);
+                consoleEl.scrollTop = consoleEl.scrollHeight;
+
+                counterEl.innerText = `${consoleEl.children.length} eventos`;
+            }
+        }
+
+        // Initialize App on Window Load
+        window.addEventListener('load', () => {
+            window.visualizer = new SplayVisualizer();
+        });
+    </script>
+</body>
+</html>

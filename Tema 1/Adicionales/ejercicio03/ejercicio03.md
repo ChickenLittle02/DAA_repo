@@ -60,27 +60,6 @@ class PilaConMinimo:
   ![Diagrama de pila inicializada](pila_vacia1.jpg)
   - `push(x)` con pila no vacía de largo k: las posiciones 0..k−1 no se tocan y siguen cumpliendo el invariante por hipótesis. En la posición k se escribe `min(x, M[k−1])`, y por hipótesis M[k−1] = mín(S[0..k−1]), luego el valor escrito es mín(mín(S[0..k−1]), x) = mín(S[0..k]). ✓
 
-ARREGLO
-  para este caso hazme una foto con la pila S
-  2
-  5, donde se marque que 5 es el prefijo 0, y 2 es el prefijo 1, 
-  y al lado la pila M con 2
-  5, donde se marque que 5 es el prefijo 0, y 2 es el prefijo 1
-se agrega una nota que diga M[1] = min(S[0], S[1])
-
-debajo se pone una indicacion que diga se le hace push(3) y las pilas quedan:
-
-  luego debajo se pone la pila S
-  3
-  2
-  5, donde se marque que 5 es el prefijo 0, y 2 es el prefijo 1, y 3 es el prefijo 2 
-  y y al lado la pila M con 
-  2
-  2
-  5, donde se marque que 5 es el prefijo 0, y 2 es el prefijo 1, y 2 es el prefijo 2,
-  y se ponga M[2] = min(3, M[1]) = min(3,2)
-importante que en las pilas el 'ultimo elemento que se agregue quede arriba, no abajo'
-
 
 ![Diagrama de pila intermedio](pila_nuevo.jpeg)
 revisar esta foto
@@ -91,25 +70,6 @@ revisar esta foto
   - `tope()` y `minimo()` no modifican el estado, pues tope() y minimo() solo consultan los topes de las dos pilas.
 
 ![Diagrama de pila intermedio](diagrama2.jpeg)
- esta foto arreglada está en el último chat con gemini, abrirla y descargarla nuevamente
-
-ARREGLO
-crea la imagen
-para que quede
-pila s
-8
-3
-5
-6
-
-tope() = 8
-y en pila M a la derecha
-3
-3
-5
-6
-donde digas que minimo() = 3, que ser'ia el tope de la pila M
-
 
 - *Conclusión.* Con la pila no vacía de largo k, `minimo()` devuelve `M[k−1]`, que por el invariante es mín(S[0], …, S[k−1]), es decir el mínimo de toda la pila. Es la postcondición pedida.
 

@@ -1,0 +1,39 @@
+caso interesante de los rectangulos y ver como el algoritmo lo procesa
+
+
+1,2,3,4,5
+
+hay dos retangulos maximos posibles, el de 1 a 5 y el que solo tiene la columna 5
+
+
+
+1,2,3,4,5,10
+
+el rectangulo maximo aquí es la columna 10
+
+
+1,2,2,2,1
+
+aqui el rectangulo maximo es 2,2,2
+
+1,2,2,2
+aqui el rectangulo maximo tambien es 2,2,2
+
+
+
+1,2,3,4,3
+
+1,2,3,4,2
+
+1,2,3,4,1
+
+
+como se asegura que ninguno de los rectángulos que se obviaron eran el máximo, y como se asegura que el máximo estaba en los rectángulos que se escogieron?
+
+la duda que me queda es como cuando se van extrayendo los rectángulos se van calculando las areas, como se calculan las áreas en esas extracciones
+
+otra duda, el algoritmo pasa por todos los posibles rectángulos?? si no lo hace como asegura que entre los que omite no está el o los rectángulos de área máxima??
+
+
+hacer una visualizaci'on que reciba el array, muestre el array debajo con la gráfica arriba y permita ir iterando el algoritmo, tenga un puntero debajo del array donde se vaya mostrando la posición actual por la que va, muestre adicionalmente la cola donde se van guardando las alturas, y muestre el recorrido de máximas alturas que se vaya procesando, muestre las barras del histograma unas al lado de las otras, sin espacios intermedios, en cada iteración muestre también cuál es el límite de altura mínima guardado con el que se van comparando las extracciones de la pila, y esa fila con posición mínima se muestre en el histograma con un color distinto al resto de las filas
+

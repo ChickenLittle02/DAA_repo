@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máquina de Turing: contador binario de n incrementos con potencial</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #182338;
+  --muted: #607086;
+  --paper: #f4f7fb;
+  --card: #ffffff;
+  --line: #d7e0ec;
+  --blue: #2457d6;
+  --blue-soft: #eaf0ff;
+  --green: #16835e;
+  --green-soft: #e4f7ee;
+  --orange: #c46a16;
+  --orange-soft: #fff1df;
+  --red: #bd3d4a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+h1 { margin: 0 0 8px; font-size: clamp(1.55rem, 3vw, 2.2rem); line-height: 1.15; }
+h2 { font-size: 1.05rem; margin: 0 0 12px; }
+p { margin: 6px 0; }
+.sub { color: var(--muted); margin-bottom: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 4px 16px #233c5b0a; min-width: 0; }
+
+/* Guía inicial */
+.guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.guide-item { background: #f8fafd; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.guide-item strong { display: block; color: var(--blue); font-size: .88rem; margin-bottom: 4px; }
+.guide-item p { margin: 0; font-size: .85rem; color: var(--ink); }
+
+/* Controles de entrada */
+.input-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label { display: grid; gap: 5px; font-size: .86rem; color: var(--muted); font-weight: 600; }
+input, select { padding: 10px 12px; border: 1px solid #bdcadd; border-radius: 9px; font: 600 1rem ui-monospace, monospace; color: var(--ink); background: white; }
+input { width: 170px; max-width: 100%; }
+select { font-family: inherit; font-size: .92rem; }
+button { border: 0; border-radius: 9px; padding: 10px 14px; font-weight: 700; cursor: pointer; background: var(--blue); color: white; transition: background .15s; }
+button:hover:not(:disabled) { filter: brightness(1.06); }
+button.secondary { background: #e7edf6; color: var(--ink); }
+button.accent { background: var(--green); color: white; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #91b1ff; outline-offset: 2px; }
+
+/* Barra flotante (sticky) de ejecución */
+.sticky-bar {
+  position: sticky;
+  top: 10px;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #bfd0ea;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 24px rgba(24, 35, 56, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.sticky-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sticky-status { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .88rem; }
+.pill { background: var(--blue-soft); color: var(--blue); font-weight: 700; padding: 5px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.pill.green { background: var(--green-soft); color: var(--green); }
+.pill.orange { background: var(--orange-soft); color: var(--orange); }
+
+/* Cinta y métricas */
+.layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 16px; }
+.tape { display: flex; flex-wrap: wrap; gap: 5px; align-items: end; padding: 14px 2px 4px; overflow-x: auto; }
+.cellwrap { min-width: 39px; text-align: center; }
+.headmark { height: 24px; color: var(--blue); font-size: 20px; font-weight: 900; line-height: 22px; }
+.cell { height: 46px; border: 2px solid #aab9cc; border-radius: 8px; display: grid; place-items: center; font: 700 1.25rem ui-monospace, monospace; background: white; }
+.cell.head { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 2px #2457d61a; }
+.cell.blank { color: #9aa7b8; background: #f7f9fc; }
+.tape-caption { font-size: .83rem; color: var(--muted); margin-top: 10px; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.stats-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.stat { background: #f7f9fd; border: 1px solid var(--line); border-radius: 12px; padding: 11px; }
+.stat.highlight-blue { background: var(--blue-soft); border-color: #c5d6ff; }
+.stat.highlight-green { background: var(--green-soft); border-color: #b7ebd4; }
+.stat.highlight-orange { background: var(--orange-soft); border-color: #f6d5ad; }
+.stat .label { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.stat .value { font-size: 1.3rem; font-weight: 800; margin-top: 3px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.stat .subval { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+
+.potential-bar { height: 12px; border-radius: 999px; background: #e8edf5; overflow: hidden; margin: 12px 0 6px; }
+.potential-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #24a879, #83d8b2); transition: width .18s ease; }
+
+/* Banner resumen final */
+.final-summary {
+  display: none;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  border: 1.5px solid #96dfc0;
+}
+.final-summary.visible { display: block; }
+.final-summary h3 { margin: 0 0 8px; font-size: 1rem; color: var(--green); }
+.final-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.final-box { background: white; border-radius: 9px; padding: 10px; border: 1px solid #c3ebd9; }
+.final-box span { display: block; font-size: .78rem; color: var(--muted); }
+.final-box strong { font-size: 1.18rem; color: var(--ink); }
+
+/* Grafo SVG */
+.graph { width: 100%; height: auto; display: block; }
+.node { fill: #f7f9fd; stroke: #8999af; stroke-width: 2.5; }
+.node.active { fill: #fff0cf; stroke: #d97706; stroke-width: 4; }
+.node.final { fill: #e2f8ec; stroke: #16835e; }
+.edge { fill: none; stroke: #8291a7; stroke-width: 2.3; marker-end: url(#arrow); }
+.edge.active { stroke: #d97706; stroke-width: 4.5; marker-end: url(#arrowHot); }
+.edge-label { font-size: 12px; fill: #40516a; font-weight: 600; }
+.edge-label.active { fill: #a34f00; font-weight: 900; }
+.node-label { font-size: 16px; fill: var(--ink); font-weight: 800; text-anchor: middle; dominant-baseline: middle; }
+.note { padding: 10px 12px; background: var(--blue-soft); border-radius: 10px; margin-top: 12px; }
+.status { min-height: 46px; font-weight: 650; }
+
+table { border-collapse: collapse; width: 100%; font-size: .87rem; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+th { color: var(--muted); font-weight: 700; }
+code { background: #edf1f7; padding: 2px 5px; border-radius: 5px; }
+.history { max-height: 270px; overflow: auto; }
+.history .row { display: grid; grid-template-columns: 74px 1fr 90px; gap: 8px; border-bottom: 1px solid var(--line); padding: 7px 6px; font-size: .84rem; border-radius: 6px; }
+.history .row.current { background: var(--orange-soft); font-weight: 600; }
+.history .row.inc-end { background: var(--green-soft); }
+.small { color: var(--muted); font-size: .84rem; }
+
+@media (max-width: 900px) {
+  main { padding: 14px; }
+  .guide-grid { grid-template-columns: 1fr 1fr; }
+  .layout { grid-template-columns: 1fr; }
+  .stats, .final-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 540px) {
+  .guide-grid, .stats, .stats-4, .final-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Contador binario de <em>n</em> incrementos en máquina de Turing</h1>
+  <p class="sub">Análisis amortizado paso a paso desde <strong>0</strong> hasta <strong>n</strong> mediante la función de potencial <strong>Φ(D) = 2 × (número de unos)</strong>.</p>
+
+  <!-- 1. EXPLICACIÓN BREVE INICIAL -->
+  <section class="card" style="margin-bottom:16px">
+    <h2>Guía rápida de la simulación</h2>
+    <div class="guide-grid">
+      <div class="guide-item">
+        <strong>¿Qué hace la máquina?</strong>
+        <p>Parte de la cinta <code>$0$$$...</code> (el número 0) y aplica <strong>n incrementos consecutivos</strong>. <code>q0</code> propaga el acarreo, <code>q1</code> regresa hacia la izquierda y, al leer <code>$</code>, una transición pasa a <code>q2</code> con el cabezal sobre el LSB.</p>
+      </div>
+      <div class="guide-item">
+        <strong>¿Qué recibe?</strong>
+        <p>Un entero positivo <strong>n</strong> (cantidad total de incrementos a ejecutar desde <code>0</code>).</p>
+      </div>
+      <div class="guide-item">
+        <strong>¿Cómo ejecutarla?</strong>
+        <p>Escribe el valor de <strong>n</strong> y pulsa <em>Iniciar desde 0</em>. Usa la barra superior fija para avanzar paso a paso, saltar un incremento completo o reproducir automáticamente.</p>
+      </div>
+      <div class="guide-item">
+        <strong>¿Qué se muestra?</strong>
+        <p>La cinta y el grafo en vivo, el potencial <code>Φ = 2u</code>, el costo real <code>cᵢ = 2k + 2</code> y el costo amortizado <code>aᵢ = cᵢ + ΔΦᵢ = 4</code> de cada operación y sus totales acumulados.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. INSERCIÓN DEL VALOR N -->
+  <section class="card" style="margin-bottom:14px">
+    <h2>Configuración de entrada</h2>
+    <div class="input-row">
+      <label>Número de incrementos (n)
+        <input id="inputN" type="number" min="1" max="64" value="16" inputmode="numeric" aria-label="Número de incrementos n">
+      </label>
+      <label>Velocidad de reproducción
+        <select id="speedSelect" aria-label="Velocidad de reproducción">
+          <option value="700">Lenta (700 ms)</option>
+          <option value="320" selected>Media (320 ms)</option>
+          <option value="90">Rápida (90 ms)</option>
+          <option value="20">Muy rápida (20 ms)</option>
+        </select>
+      </label>
+      <button id="loadBtn">Iniciar desde 0</button>
+    </div>
+    <p class="small" style="margin-top:8px">La cinta guarda el número con el bit menos significativo a la izquierda, justo a la derecha del <code>$</code> inicial. Siempre arranca en <code>$0$$$...</code>, con <code>Φ(D₀) = 0</code>.</p>
+  </section>
+
+  <!-- 3. BARRA STICKY DE EJECUCIÓN PASO A PASO -->
+  <div class="sticky-bar" role="region" aria-label="Controles de ejecución de la máquina de Turing">
+    <div class="sticky-buttons">
+      <button id="prevBtn" class="secondary">← Paso anterior</button>
+      <button id="nextBtn">Siguiente paso →</button>
+      <button id="nextIncBtn" class="secondary">Siguiente +1 ⏭</button>
+      <button id="playBtn" class="accent">▶ Ejecutar todo</button>
+      <button id="resetBtn" class="secondary">Reiniciar</button>
+    </div>
+    <div class="sticky-status">
+      <span class="pill" id="stickyInc">Incremento: 0 / 16</span>
+      <span class="pill orange" id="stickyPhi">Φ = 0</span>
+      <span class="pill green" id="stickyCost">Real: 0 | Amort.: 0</span>
+    </div>
+  </div>
+
+  <!-- CINTA Y GRAFO -->
+  <div class="layout">
+    <section class="card">
+      <h2>1. Cinta y cabezal</h2>
+      <div id="tape" class="tape" aria-live="polite"></div>
+      <div id="tapeCaption" class="tape-caption"></div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Incremento actual</div>
+          <div class="value" id="incProgress">0 / 16</div>
+          <div class="subval" id="incDetail">En reposo (valor 0)</div>
+        </div>
+        <div class="stat">
+          <div class="label">Valor en cinta (Decimal / Binario)</div>
+          <div class="value" id="numberValue">0 (0)</div>
+          <div class="subval">Estado: <strong id="stateValue">q0</strong></div>
+        </div>
+        <div class="stat">
+          <div class="label">Pasos este incremento (cᵢ)</div>
+          <div class="value" id="incStepsValue">0</div>
+          <div class="subval" id="formulaCostDetail">Fórmula: 2k + 2</div>
+        </div>
+      </div>
+
+      <div class="note status" id="explanation">Lista para iniciar los incrementos desde 0.</div>
+
+      <!-- RESUMEN AL FINAL DE LA EJECUCIÓN -->
+      <div id="finalSummary" class="final-summary" aria-live="polite">
+        <h3>✓ Secuencia completada: n = <span id="finalN">16</span> incrementos ejecutados</h3>
+        <div class="final-grid">
+          <div class="final-box">
+            <span>Costo real total (∑ cᵢ)</span>
+            <strong id="finalRealCost">0 pasos</strong>
+          </div>
+          <div class="final-box">
+            <span>Suma costos amortizados (∑ aᵢ)</span>
+            <strong id="finalAmortCost">0 (4n)</strong>
+          </div>
+          <div class="final-box">
+            <span>Balance de potencial (Φₙ − Φ₀)</span>
+            <strong id="finalPhiDiff">0</strong>
+          </div>
+        </div>
+        <p class="small" style="margin-top:8px; color:#135e43;" id="finalVerification"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Grafo de estados</h2>
+      <svg class="graph" viewBox="0 0 520 300" role="img" aria-label="Grafo de estados q0, q1 y q2 de la máquina de Turing">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8291a7"/></marker>
+          <marker id="arrowHot" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#d97706"/></marker>
+        </defs>
+        <path id="e_c1" class="edge" d="M70 55 C35 5 135 5 100 55"/>
+        <text id="l_c1" class="edge-label" x="85" y="17" text-anchor="middle">1→0, R</text>
+        <path id="e_c0" class="edge" d="M110 91 C145 125 195 125 225 91"/>
+        <text id="l_c0" class="edge-label" x="168" y="139" text-anchor="middle">0→1, L</text>
+        <path id="e_cB" class="edge" d="M110 66 C145 35 190 35 225 66"/>
+        <text id="l_cB" class="edge-label" x="168" y="39" text-anchor="middle">$→1, L</text>
+        <path id="e_vbits" class="edge" d="M285 85 C330 45 335 130 285 110"/>
+        <text id="l_vbits" class="edge-label" x="350" y="73" text-anchor="middle">0/1→igual, L</text>
+        <path id="e_vB" class="edge" d="M285 105 C340 155 390 155 425 105"/>
+        <text id="l_vB" class="edge-label" x="355" y="169" text-anchor="middle">$→$, R</text>
+        <circle id="n_q0" class="node active" cx="85" cy="82" r="32"/>
+        <text class="node-label" x="85" y="82">q0</text>
+        <circle id="n_q1" class="node" cx="255" cy="88" r="32"/>
+        <text class="node-label" x="255" y="88">q1</text>
+        <circle id="n_q2" class="node final" cx="455" cy="91" r="29"/>
+        <circle class="node final" cx="455" cy="91" r="23" style="fill:none;stroke-width:1.5"/>
+        <text class="node-label" x="455" y="91">q2</text>
+        <text x="20" y="213" fill="#607086" font-size="12">Etiqueta: símbolo leído → símbolo escrito, movimiento.</text>
+        <text x="20" y="236" fill="#607086" font-size="12">L = izquierda · R = derecha.</text>
+        <text x="20" y="259" fill="#607086" font-size="12">q0 propaga el acarreo (apaga unos); q1 regresa al inicio.</text>
+        <text x="20" y="282" fill="#607086" font-size="12">q2 marca el fin del incremento con el cabezal de vuelta en el LSB.</text>
+      </svg>
+      <p class="small">Al terminar un incremento en <code>q2</code>, si aún quedan incrementos pendientes hasta llegar a <code>n</code>, el siguiente incremento arranca de nuevo en <code>q0</code> sobre el LSB.</p>
+    </section>
+  </div>
+
+  <!-- POTENCIAL Y CONTABILIDAD DE COSTOS -->
+  <div class="layout" style="margin-top:16px">
+    <section class="card">
+      <h2>3. Potencial y contabilidad de costos (Real vs. Amortizado)</h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Unos en cinta (u)</div>
+          <div class="value" id="onesValue">0</div>
+        </div>
+        <div class="stat highlight-orange">
+          <div class="label">Potencial actual Φ = 2u</div>
+          <div class="value" id="phiValue">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Cambio ΔΦ (incremento)</div>
+          <div class="value" id="deltaIncValue">0</div>
+        </div>
+      </div>
+
+      <div class="potential-bar"><div id="potentialFill" class="potential-fill"></div></div>
+      <p id="potentialText" class="small">Φ(D₀) = 0. Cada 1 encendido suma +2 al potencial; cada 1 apagado por acarreo resta −2.</p>
+
+      <div class="stats-4">
+        <div class="stat highlight-blue">
+          <div class="label">Costo real acumulado (∑ cᵢ)</div>
+          <div class="value" id="totalRealCost">0</div>
+          <div class="subval">Total de movimientos del cabezal</div>
+        </div>
+        <div class="stat highlight-green">
+          <div class="label">Costo amortizado acumulado (∑ aᵢ)</div>
+          <div class="value" id="totalAmortizedCost">0</div>
+          <div class="subval">4 pasos por incremento completado</div>
+        </div>
+      </div>
+
+      <table style="margin-top:12px">
+        <thead><tr><th>Métrica del incremento #<span id="tblIncNum">1</span></th><th>Valor</th><th>Expresión teórica</th></tr></thead>
+        <tbody>
+          <tr><td>Costo real del incremento (cᵢ)</td><td id="curIncReal">0 pasos</td><td><code>2k + 2</code></td></tr>
+          <tr><td>Potencial antes / ahora</td><td id="curIncPhis">0 → 0</td><td><code>ΔΦᵢ = 2 − 2k</code></td></tr>
+          <tr><td>Costo amortizado (aᵢ = cᵢ + ΔΦᵢ)</td><td id="curIncAmort">En curso…</td><td><code>(2k + 2) + (2 − 2k) = 4</code></td></tr>
+          <tr><td>Relación acumulada, al cerrar cada incremento</td><td id="cumRelation">∑ cᵢ = ∑ aᵢ − Φ (0 = 0)</td><td><code>∑ cᵢ = ∑ aᵢ + Φ₀ − Φᵢ ≤ 4i</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>4. Historial de pasos y resumen por incremento</h2>
+      <div id="stepDescription" class="status">La máquina está preparada en 0.</div>
+      <div id="history" class="history"></div>
+    </section>
+  </div>
+
+  <!-- TABLA DE TRANSICIONES -->
+  <section class="card" style="margin-top:16px">
+    <h2>Tabla de transiciones de la máquina</h2>
+    <table>
+      <thead><tr><th>Estado</th><th>Lee</th><th>Escribe</th><th>Mueve</th><th>Siguiente</th><th>Significado en el análisis</th></tr></thead>
+      <tbody>
+        <tr><td>q0</td><td>1</td><td>0</td><td>R</td><td>q0</td><td>Apaga un 1 (ΔΦ = −2) y continúa el acarreo hacia la derecha.</td></tr>
+        <tr><td>q0</td><td>0</td><td>1</td><td>L</td><td>q1</td><td>Enciende un 1 (ΔΦ = +2); el acarreo termina y comienza el regreso.</td></tr>
+        <tr><td>q0</td><td>$</td><td>1</td><td>L</td><td>q1</td><td>Agrega un nuevo bit 1 (ΔΦ = +2) porque todos los bits eran unos.</td></tr>
+        <tr><td>q1</td><td>0 o 1</td><td>igual</td><td>L</td><td>q1</td><td>Conserva el bit (ΔΦ = 0) y regresa hacia el delimitador izquierdo.</td></tr>
+        <tr><td>q1</td><td>$</td><td>$</td><td>R</td><td>q2</td><td>Rebota en el delimitador inicial, queda sobre el LSB y concluye el incremento.</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+(() => {
+  try {
+    const $ = id => document.getElementById(id);
+    const DELIM = "$";
+    let frames = [], index = 0, timer = null, targetN = 16;
+    const edgeIds = ["c1", "c0", "cB", "vbits", "vB"];
+
+    function countOnes(tape) {
+      return tape.filter(x => x === "1").length;
+    }
+
+    function visibleBinary(tape) {
+      const bits = tape.slice(1).filter(x => x === "0" || x === "1");
+      return bits.length ? bits.reverse().join("") : "0";
+    }
+
+    function buildSequenceFrames(n) {
+      const tape = [DELIM, "0", DELIM, DELIM, DELIM, DELIM];
+      let head = 1;
+      let totalSteps = 0;
+      let completedIncrements = 0;
+      let totalAmortized = 0;
+      const f = [];
+
+      function save(info) {
+        const ones = countOnes(tape);
+        f.push({
+          tape: [...tape],
+          head,
+          state: info.state,
+          incNum: info.incNum,
+          completedIncrements,
+          incSteps: info.incSteps,
+          totalSteps,
+          totalAmortized,
+          ones,
+          phi: 2 * ones,
+          incStartPhi: info.incStartPhi,
+          incFinished: Boolean(info.incFinished),
+          incAmortized: info.incFinished ? (info.incSteps + (2 * ones - info.incStartPhi)) : null,
+          kOnes: info.kOnes,
+          edge: info.edge || null,
+          message: info.message
+        });
+      }
+
+      save({
+        state: "q0",
+        incNum: 0,
+        incSteps: 0,
+        incStartPhi: 0,
+        kOnes: 0,
+        message: `Estado inicial D₀ = 0 (cinta $0$$$). Φ(D₀) = 0. Listo para ejecutar ${n} incrementos.`
+      });
+
+      for (let inc = 1; inc <= n; inc++) {
+        let state = "q0";
+        let incSteps = 0;
+        let kOnes = 0;
+        const incStartPhi = 2 * countOnes(tape);
+
+        if (inc > 1) {
+          save({
+            state: "q0",
+            incNum: inc,
+            incSteps: 0,
+            incStartPhi,
+            kOnes: 0,
+            message: `Inicio del incremento #${inc} (de ${inc - 1} a ${inc}): cabezal en el LSB en estado q0.`
+          });
+        }
+
+        while (state !== "q2" && incSteps < 500) {
+          const read = tape[head];
+          let write = read, move = 0, next = state, edge = null, message = "";
+
+          if (state === "q0") {
+            if (read === "1") {
+              write = "0"; move = 1; next = "q0"; edge = "c1";
+              kOnes++;
+              message = `[Inc #${inc}] q0 lee 1: lo apaga a 0 (Φ baja 2) y avanza a la derecha con acarreo.`;
+            } else if (read === "0") {
+              write = "1"; move = -1; next = "q1"; edge = "c0";
+              message = `[Inc #${inc}] q0 lee 0: lo enciende a 1 (Φ sube 2). Termina acarreo (k=${kOnes}) y pasa a q1.`;
+            } else if (read === DELIM) {
+              write = "1"; move = -1; next = "q1"; edge = "cB";
+              message = `[Inc #${inc}] q0 lee $: escribe 1 (nuevo bit, Φ sube 2) tras recorrer k=${kOnes} unos y pasa a q1.`;
+            }
+          } else if (state === "q1") {
+            if (read === "0" || read === "1") {
+              write = read; move = -1; next = "q1"; edge = "vbits";
+              message = `[Inc #${inc}] q1 conserva ${read} y retrocede a la izquierda hacia el delimitador $.`;
+            } else if (read === DELIM) {
+              write = DELIM; move = 1; next = "q2"; edge = "vB";
+              message = `[Inc #${inc}] q1 encuentra $: rebota a la derecha al LSB y termina en q2 (c_${inc} = ${incSteps + 1} pasos).`;
+            }
+          }
+
+          tape[head] = write;
+          head += move;
+          if (head < 0) { tape.unshift(DELIM); head = 0; }
+          if (head >= tape.length - 1) tape.push(DELIM);
+
+          state = next;
+          incSteps++;
+          totalSteps++;
+
+          const incFinished = (state === "q2");
+          if (incFinished) {
+            completedIncrements++;
+            const endPhi = 2 * countOnes(tape);
+            const a_i = incSteps + (endPhi - incStartPhi);
+            totalAmortized += a_i;
+          }
+
+          save({
+            state,
+            incNum: inc,
+            incSteps,
+            incStartPhi,
+            incFinished,
+            kOnes,
+            edge,
+            message
+          });
+        }
+      }
+
+      return f;
+    }
+
+    function clearEdges() {
+      edgeIds.forEach(id => {
+        $("e_" + id)?.classList.remove("active");
+        $("l_" + id)?.classList.remove("active");
+      });
+    }
+
+    function render() {
+      const f = frames[index];
+      if (!f) return;
+
+      $("tape").innerHTML = "";
+      f.tape.forEach((symbol, i) => {
+        const wrap = document.createElement("div");
+        wrap.className = "cellwrap";
+        const mark = document.createElement("div");
+        mark.className = "headmark";
+        mark.textContent = i === f.head ? "▲" : "";
+        const cell = document.createElement("div");
+        cell.className = "cell" + (i === f.head ? " head" : "") + (symbol === DELIM ? " blank" : "");
+        cell.textContent = symbol;
+        wrap.append(mark, cell);
+        $("tape").append(wrap);
+      });
+
+      const binStr = visibleBinary(f.tape);
+      const decVal = parseInt(binStr, 2);
+      const maxPhi = Math.max(2, ...frames.map(x => x.phi));
+
+      $("tapeCaption").textContent = "La flecha ▲ marca el cabezal. El primer $ es el borde izquierdo; el bit inmediato a su derecha es el LSB.";
+      $("stateValue").textContent = f.state;
+      $("numberValue").textContent = `${decVal} (${binStr})`;
+      $("incProgress").textContent = `${f.completedIncrements} / ${targetN}`;
+      $("incDetail").textContent = f.incNum === 0
+        ? "Configuración inicial"
+        : (f.incFinished ? `Incremento #${f.incNum} completado` : `Ejecutando incremento #${f.incNum}`);
+
+      $("incStepsValue").textContent = f.incSteps;
+      $("formulaCostDetail").textContent = f.incFinished
+        ? `k = ${f.kOnes} unos → 2(${f.kOnes}) + 2 = ${f.incSteps}`
+        : `Acarreos k acumulados: ${f.kOnes}`;
+
+      $("stickyInc").textContent = `Incremento: ${f.completedIncrements} / ${targetN}`;
+      $("stickyPhi").textContent = `Φ = ${f.phi} (${f.ones} unos)`;
+      $("stickyCost").textContent = `Real ∑cᵢ: ${f.totalSteps} | Amort. ∑aᵢ: ${f.totalAmortized}`;
+
+      const deltaInc = f.phi - f.incStartPhi;
+      $("onesValue").textContent = f.ones;
+      $("phiValue").textContent = f.phi;
+      $("deltaIncValue").textContent = (deltaInc > 0 ? "+" : "") + deltaInc;
+      $("potentialFill").style.width = Math.min(100, (f.phi / maxPhi) * 100) + "%";
+      $("potentialText").textContent = `Potencial actual Φ = 2 × ${f.ones} = ${f.phi}. En el incremento #${Math.max(1, f.incNum)}: Φ pasó de ${f.incStartPhi} a ${f.phi} (ΔΦ = ${deltaInc >= 0 ? "+" : ""}${deltaInc}).`;
+
+      $("totalRealCost").textContent = `${f.totalSteps} pasos`;
+      $("totalAmortizedCost").textContent = `${f.totalAmortized} pasos`;
+
+      $("tblIncNum").textContent = Math.max(1, f.incNum);
+      $("curIncReal").textContent = `${f.incSteps} pasos`;
+      $("curIncPhis").textContent = `${f.incStartPhi} → ${f.phi} (ΔΦ = ${deltaInc >= 0 ? "+" : ""}${deltaInc})`;
+      $("curIncAmort").textContent = f.incFinished
+        ? `${f.incAmortized} (${f.incSteps} + ${deltaInc >= 0 ? deltaInc : `(${deltaInc})`})`
+        : `En curso (${f.incSteps + deltaInc} parcial)`;
+      const cotaCerrada = f.totalAmortized - f.totalSteps === f.phi;
+      $("cumRelation").textContent = cotaCerrada
+        ? `∑cᵢ = ${f.totalSteps} = ∑aᵢ − Φ = ${f.totalAmortized} − ${f.phi} ≤ 4 × ${f.completedIncrements} = ${4 * f.completedIncrements}.`
+        : `Incremento #${f.incNum} en curso (c parcial = ${f.incSteps}). aᵢ = 4 se anota al llegar a q2; la cota ∑cᵢ ≤ 4i vale al cerrar el incremento.`;
+
+      $("stepDescription").textContent = `Paso global ${index}: ${f.message}`;
+      $("explanation").textContent = f.message;
+
+      clearEdges();
+      document.querySelectorAll(".node").forEach(n => n.classList.remove("active"));
+      $("n_" + f.state)?.classList.add("active");
+      if (f.edge) {
+        $("e_" + f.edge)?.classList.add("active");
+        $("l_" + f.edge)?.classList.add("active");
+      }
+
+      const isEnd = (index === frames.length - 1);
+      const summaryEl = $("finalSummary");
+      if (isEnd) {
+        summaryEl.classList.add("visible");
+        $("finalN").textContent = targetN;
+        $("finalRealCost").textContent = `${f.totalSteps} pasos`;
+        $("finalAmortCost").textContent = `${f.totalAmortized} pasos (4 × ${targetN})`;
+        $("finalPhiDiff").textContent = `Φ_${targetN} − Φ_0 = ${f.phi} − 0 = ${f.phi}`;
+        $("finalVerification").textContent = `Verificación telescópica: ∑cᵢ (${f.totalSteps}) + Φₙ (${f.phi}) − Φ₀ (0) = ${f.totalSteps + f.phi} = ∑aᵢ (${f.totalAmortized}). Cumple ∑cᵢ ≤ 4n = ${4 * targetN}.`;
+      } else {
+        summaryEl.classList.remove("visible");
+      }
+
+      $("prevBtn").disabled = index === 0;
+      $("nextBtn").disabled = isEnd;
+      $("nextIncBtn").disabled = isEnd;
+      $("playBtn").textContent = timer ? "Ⅱ Pausar" : (isEnd ? "✓ Completado" : "▶ Ejecutar todo");
+
+      $("history").innerHTML = "";
+      const from = Math.max(0, index - 6), to = Math.min(frames.length, index + 3);
+      for (let j = from; j < to; j++) {
+        const h = frames[j];
+        const row = document.createElement("div");
+        row.className = "row" + (j === index ? " current" : "") + (h.incFinished ? " inc-end" : "");
+        const a = document.createElement("strong");
+        a.textContent = h.incFinished ? `✓ +1 (#${h.incNum})` : `Paso ${j}`;
+        const b = document.createElement("span");
+        b.textContent = h.message;
+        const c = document.createElement("span");
+        c.textContent = h.incFinished ? `c=${h.incSteps}, a=${h.incAmortized}` : `Φ=${h.phi}`;
+        row.append(a, b, c);
+        $("history").append(row);
+      }
+    }
+
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    function load() {
+      stop();
+      const val = parseInt($("inputN").value, 10);
+      if (isNaN(val) || val < 1 || val > 64) {
+        $("explanation").textContent = "Por favor, introduce un entero n entre 1 y 64 para visualizar claramente la cinta y los pasos.";
+        $("inputN").focus();
+        return;
+      }
+      targetN = val;
+      frames = buildSequenceFrames(targetN);
+      index = 0;
+      render();
+    }
+
+    function jumpToNextIncrement() {
+      stop();
+      if (index >= frames.length - 1) return;
+      const currentInc = frames[index].completedIncrements;
+      let nextIdx = index + 1;
+      while (nextIdx < frames.length - 1 && frames[nextIdx].completedIncrements === currentInc) {
+        nextIdx++;
+      }
+      index = nextIdx;
+      render();
+    }
+
+    function startPlay() {
+      if (timer) { stop(); render(); return; }
+      if (index >= frames.length - 1) index = 0;
+      const delay = parseInt($("speedSelect").value, 10) || 320;
+      timer = setInterval(() => {
+        if (index >= frames.length - 1) { stop(); render(); return; }
+        index++;
+        render();
+      }, delay);
+      render();
+    }
+
+    $("loadBtn").addEventListener("click", load);
+    $("inputN").addEventListener("keydown", e => { if (e.key === "Enter") load(); });
+    $("speedSelect").addEventListener("change", () => {
+      if (timer) { stop(); startPlay(); }
+    });
+    $("prevBtn").addEventListener("click", () => { stop(); index = Math.max(0, index - 1); render(); });
+    $("nextBtn").addEventListener("click", () => { stop(); index = Math.min(frames.length - 1, index + 1); render(); });
+    $("nextIncBtn").addEventListener("click", jumpToNextIncrement);
+    $("resetBtn").addEventListener("click", load);
+    $("playBtn").addEventListener("click", startPlay);
+
+    load();
+  } catch (err) {
+    document.body.innerHTML = `<div style="padding:40px; font-family:sans-serif; color:#bd3d4a;">
+      <h2>Error al inicializar la aplicación</h2>
+      <pre>${err.message}</pre>
+    </div>`;
+  }
+})();
+</script>
+</body>
+</html>
