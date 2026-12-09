@@ -52,7 +52,7 @@ class PilaConMinimo:
 
 **Correctitud (invariante).** Invariante de representación, que vale antes y después de cada operación:
 
-> `|M| = |S|`, y para todo i con 0 ≤ i < |S| se cumple que el mínimo en la posición i de la pila M, es el mínimo del todos los elementos desde j = 0 hasta i de la pila S, `M[i] = mín(S[0], …, S[i])`.
+> `|M| = |S|`, y para todo i con 0 ≤ i < |S| se cumple que M[i] es el mínimo de todos los elementos desde j = 0 hasta i de la pila S, `M[i] = mín(S[0], …, S[i])`.
 
 - *Inicialización.* Las dos pilas están vacías: para este caso las longitudes coinciden y la invariante se cumple.
 - *Mantenimiento.* Hay tres operaciones que modifican el estado.
@@ -61,8 +61,7 @@ class PilaConMinimo:
   - `push(x)` con pila no vacía de largo k: las posiciones 0..k−1 no se tocan y siguen cumpliendo el invariante por hipótesis. En la posición k se escribe `min(x, M[k−1])`, y por hipótesis M[k−1] = mín(S[0..k−1]), luego el valor escrito es mín(mín(S[0..k−1]), x) = mín(S[0..k]). ✓
 
 
-![Diagrama de pila intermedio](pila_nuevo.jpeg)
-revisar esta foto
+![En S entra el 3. En M se escribe mín(3, 2) = 2, no el 3.](pila_nuevo.jpeg)
   - `pop()` quita la última posición de las dos pilas a la vez; las posiciones que quedan no cambiaron de contenido ni de índice, así que siguen cumpliendo la afirmación, y las longitudes siguen iguales. ✓
 
 ![Diagrama de pila al hacer pop](pila_pop.jpeg)
@@ -88,44 +87,59 @@ En memoria el algoritmo tiene un costo de 2n palabras con n elementos. Si las pi
 
 **Conclusión.** La estructura cumple lo pedido con una cota de peor caso por operación, no amortizada: ninguna operación difiere trabajo para otra. Pero el precio es un factor 2 de memoria.
 
-A continuación se presentará otro algoritmo, cuyo peor caso de extracción supera en coste de memoria al algoritmo ya presentado, el coste de memoria para casos aleatorios, mejora el coste de memoria. A esta nueva variante le llamaremos la variante de Pares
+## Variante de pares
 
-### Variante de Pares `(valor, contador)` en `M`
+La primera pila anota en `M` un mínimo por cada elemento. Si el mínimo casi no cambia, esa segunda copia sobra. Esta variante sigue contestando `minimo()` en O(1) en el peor caso, y `M` solo crece cuando aparece un mínimo nuevo.
 
-## Enunciado y Funcionamiento
+Cada celda de `M` es un par `(valor, contador)`:
 
-Para optimizar el uso de memoria cuando existen repeticiones del mínimo o entradas donde el mínimo no cambia frecuentemente, se puede modificar la pila auxiliar `M`. En lugar de mantener una pila `M` del mismo tamaño que `S`, ahora `M` almacenará pares de la forma `[valor_mínimo, contador]`.
+- `valor` es un mínimo que se alcanzó al ir metiendo elementos, de abajo hacia arriba;
+- `contador` dice cuántas veces aparece ese valor mientras sigue siendo el mínimo.
 
+Con la pila no vacía, `push(x)` hace una de tres cosas:
 
+1. `x` es menor que el mínimo. Se apila el par `(x, 1)`. Hay un mínimo nuevo.
+2. `x` es igual al mínimo. El contador del tope suma 1. No hace falta otra celda.
+3. `x` es mayor que el mínimo. `M` no se toca. `x` queda solo en `S`.
 
-![Diagrama de la pila](1pila_variante2.jpeg)
+`minimo()` lee el valor del tope de `M`. Si `S` está vacía, `M` también.
 
-Un nuevo par solo se añade cuando se encuentra un elemento estrictamente menor que el mínimo actual. 
+### El mismo ejemplo, de principio a fin
 
-Insertar aqui una foto que visualice el ejemplo de la inserción de un nuevo par
-![Diagrama de la pila](2pila_variante2.jpeg)
+Meto 5, 8, 5, 3 y 4, en ese orden. El fondo queda abajo y el tope arriba. En verde está lo que acaba de entrar en `S`. En amarillo, lo que cambió en `M`. Si `M` está en gris, ese `push` no la modificó.
 
-Si el elemento insertado es igual al mínimo actual, simplemente se incrementa el contador del tope de `M`.
+![Cinco inserciones seguidas](variante_secuencia.png)
 
-Insertar aqui una foto que visualice el ejemplo de la inserción de un elemento minimo que ya existe.
-![Diagrama de la pila](3pila_variante2.jpeg)
+- `push(5)`. No había nada. Queda `S = [5]` y `M = [(5, 1)]`.
+- `push(8)`. 8 es mayor que 5. `S` crece y `M` se queda en `[(5, 1)]`.
+- `push(5)`. El 5 nuevo es el mínimo otra vez. El contador pasa de 1 a 2: `M = [(5, 2)]`.
+- `push(3)`. 3 es menor que 5. Entra el par `(3, 1)`. `M = [(5, 2), (3, 1)]`.
+- `push(4)`. 4 es mayor que 3. `M` no cambia.
 
+El 8 y el 4 están en `S` y no suman en ningún contador. Cada uno es mayor que el mínimo de lo que había desde el fondo hasta él.
 
- Si es mayor, `M` no se modifica.
+![Los dos tramos del estado final](variante_segmentos.png)
 
-Insertar aqui una foto que visualice el ejemplo de la inserción de un elemento mayor que el mínimo.
-![Diagrama de la pila](4pila_variante2.jpeg)
+Ese estado se parte en dos tramos. El del 5 es `[5, 8, 5]`: el mínimo ahí es 5 y aparece dos veces, de ahí el par `(5, 2)`. El 8 está en el tramo y no se cuenta. El del 3 es `[3, 4]`: una copia del 3, y el 4 no se cuenta. El par de arriba, `(3, 1)`, es el mínimo de toda la pila.
 
+### Sacar
 
----
+Sobre ese estado saco dos veces.
 
-## Implementación en Python
+![Dos extracciones](variante_pop.png)
+
+- `pop()` saca el 4. No era el mínimo, así que el contador del 3 no baja y `M` sigue igual.
+- `pop()` saca el 3. Era la única copia de ese par: el contador llega a 0, el par se borra y el mínimo que queda es 5. `S = [5, 8, 5]`, y el mínimo de esos tres también es 5.
+
+Si el contador hubiera sido 2 o más, bajaría en 1 y el par seguiría. El mínimo no cambiaría, porque todavía queda una copia.
+
+### Código
 
 ```python
 class PilaConMinimoContador:
     def __init__(self):
         self.S = []
-        self.M = []  # Almacena pares: [valor_minimo, contador]
+        self.M = []  # pares [valor, contador]
 
     def push(self, x):
         self.S.append(x)
@@ -133,7 +147,6 @@ class PilaConMinimoContador:
             self.M.append([x, 1])
         elif x == self.M[-1][0]:
             self.M[-1][1] += 1
-        # Si x > self.M[-1][0], M no se modifica
 
     def pop(self):
         if not self.S:
@@ -150,328 +163,105 @@ class PilaConMinimoContador:
 
     def minimo(self):
         return self.M[-1][0]
-
 ```
 
----
+### Invariante
 
-## Correctitud (Invariante)
+Vale antes y después de cada operación. El índice 0 es el fondo y el `n − 1` es el tope, con `n = |S|`.
 
-**Invariante de representación.** Vale antes y después de cada operación. El índice `0` es la base de `S` y el índice `n − 1` es el tope, con `n = |S|`.
+`M` está vacía exactamente cuando `S` está vacía. Si no, sea `m(i)` el mínimo de `S[0], …, S[i]`, y sea `M = [(v₁, c₁), …, (vₖ, cₖ)]`. Entonces:
 
-> `M` está vacía exactamente cuando `S` está vacía. Si `S` no está vacía, para cada `i` con `0 ≤ i < n` sea `m(i) = mín(S[0], …, S[i])`, y sea `M = [(v_1, c_1), …, (v_k, c_k)]`. Entonces:
->
-> 1. `v_1 > v_2 > … > v_k` y `c_j ≥ 1` para todo `j`.
-> 2. El tope de `M` es el mínimo de toda la pila: `v_k = m(n − 1) = mín(S)`.
-> 3. Existen índices `0 = p_1 < p_2 < … < p_k < n` que parten `S` en `k` segmentos. El segmento `j` ocupa el intervalo `[p_j, p_{j+1})`, con el convenio `p_{k+1} = n`. En ese segmento `m(i) = v_j` —luego todo elemento del segmento es `≥ v_j`— y `c_j` es la cantidad de posiciones `i` del segmento con `S[i] = v_j`.
+1. `v₁ > v₂ > … > vₖ`, y cada contador es al menos 1.
+2. El tope de `M` es el mínimo de toda la pila: `vₖ = m(n − 1)`.
+3. Hay cortes `0 = p₁ < p₂ < … < pₖ < n` que parten `S` en `k` tramos. El tramo `j` va desde `pⱼ` hasta justo antes de `pⱼ₊₁`, con el convenio `pₖ₊₁ = n`. En ese tramo el mínimo de prefijo es `vⱼ`, y `cⱼ` es cuántas casillas del tramo valen exactamente `vⱼ`.
 
-Cada par `(v_j, c_j)` es el mínimo de prefijo que empieza en `p_j`, junto con las copias de ese valor dentro de su segmento. Una posición `i` entra en algún contador exactamente cuando `S[i] = m(i)`. Si `S[i] > m(i)`, el elemento queda en `S` y fuera de `M`. Por eso la suma de los contadores es el número de posiciones que alcanzan el mínimo de su prefijo, y esa suma es a lo sumo `|S|`.
+Una casilla entra en un contador solo cuando el elemento es el mínimo de su prefijo. Si es mayor, se queda en `S` y fuera de `M`. Por eso la suma de los contadores es a lo sumo `n`, no `n`. En el dibujo, 2 + 1 = 3 y `|S| = 5`.
 
-Con `S = [5, 8, 5, 3, 4]` (base a la izquierda, tope a la derecha) los mínimos de prefijo son `5, 5, 5, 3, 3`. Alcanzan ese mínimo la primera `5`, la segunda `5` y el `3`. Queda `M = [(5, 2), (3, 1)]`: el segmento `[0, 3)` aporta las dos copias de `5`, y el segmento `[3, 5)` aporta la copia de `3`. La suma de contadores es `3` y `|S| = 5`; el `8` y el `4` superan el mínimo de su prefijo.
+Los cinco `push` y los dos `pop` de arriba son este invariante con números. El caso general es el mismo, sin fijar el 5, el 8 y el 3.
 
-* **Inicialización.** `S` y `M` se crean vacías. Se cumple el caso vacío del invariante.
+*Inicialización.* Las dos pilas nacen vacías.
 
-* **Mantenimiento.** Se asume el invariante en el estado previo.
+*Mantenimiento.* Se asume el invariante en el estado anterior.
 
-  * `push(x)` con pila vacía. Queda `S = [x]` y `M = [(x, 1)]`. El único segmento arranca en `p_1 = 0`, con `m(0) = x` y `c_1 = 1`. ✓
+- `push(x)` con la pila vacía. Queda `S = [x]` y `M = [(x, 1)]`. Un tramo y una copia. Es el primer cuadro.
+- `push(x)` con `x < vₖ`. Los tramos viejos siguen igual: todo lo que ya estaba es `≥ vₖ > x`, así que ninguno de esos mínimos cambia. El elemento nuevo es un tramo de una sola casilla y el código agrega `(x, 1)`. Los valores de `M` siguen bajando, y el mínimo de la pila pasa a ser `x`. Es el `push(3)`.
+- `push(x)` con `x = vₖ`. El mínimo de la pila no cambia. El índice nuevo cae en el último tramo y es una copia más de `vₖ`, así que `cₖ` suma 1. Es el segundo `push(5)`.
+- `push(x)` con `x > vₖ`. El mínimo no cambia y `x` no es una copia de `vₖ`. El código deja `M` igual. Es el `push(8)` y el `push(4)`.
+- `pop()` con la pila no vacía. Sale `y = S[n − 1]`. Por la cláusula 2, `y ≥ vₖ`, y esa casilla está en el último tramo. Los prefijos que quedan atrás no cambian.
+  - Si `y > vₖ`, esa casilla no estaba en el contador y `M` no se toca. Como `cₖ ≥ 1`, en la pila sigue habiendo una copia de `vₖ`, así que el mínimo no cambia. Es sacar el 4.
+  - Si `y = vₖ`, el contador baja en 1.
+    - Si después sigue siendo al menos 1, había otra copia. El tramo no desaparece y el mínimo sigue siendo `vₖ`.
+    - Si llega a 0, esa era la única copia. El tramo empezaba en esa casilla, así que era una sola posición. El código borra el par. Si `S` queda vacía, `M` también. Si no, el nuevo tope de `M` es el mínimo de lo que queda. Es sacar el 3.
+- `tope()` y `minimo()` no cambian el estado.
 
-  * `push(x)` con pila no vacía y `x < v_k`. Los prefijos `S[0..i]` para `i < n` no cambian, así que sus mínimos y los segmentos `1..k` se conservan. El elemento nuevo ocupa el índice `n` y `m(n) = mín(v_k, x) = x`: por el segmento `k`, todo elemento ya presente es `≥ v_k > x`. El código agrega el par `(x, 1)`. Los valores quedan `v_1 > … > v_k > x`, el segmento nuevo es el singleton `{n}` y su contador es `1`. El mínimo global pasa a ser `x`. ✓
+*Conclusión.* Con la pila no vacía, `minimo()` devuelve `vₖ`, que es el mínimo de `S`.
 
-  * `push(x)` con `x = v_k`. Los mínimos de los prefijos anteriores no cambian y `m(n) = v_k`. El índice nuevo cae en el último segmento y vale `v_k`, así que ese segmento tiene una copia más de `v_k`. El código ejecuta `c_k += 1`. Los valores de `M` siguen estrictamente decrecientes y `v_k` sigue siendo el mínimo de `S`. ✓
+### Terminación
 
-  * `push(x)` con `x > v_k`. Los mínimos de los prefijos anteriores no cambian y `m(n) = v_k`. El índice nuevo cae en el último segmento y es estrictamente mayor que `v_k`, así que no agrega una copia de `v_k`. El código deja `M` igual. Los contadores y el mínimo global siguen como pide el invariante. ✓
+Cada operación hace unas pocas comparaciones y toca solo el tope. No hay ciclo ni recursión. Termina.
 
-  * `pop()` con la pila no vacía. Sea `y = S[n − 1]`. Por la cláusula 2, `y ≥ v_k`, y el índice `n − 1` pertenece al último segmento. Al quitar `y`, cada prefijo `S[0..i]` con `i < n − 1` queda igual, y con él su `m(i)`. El código distingue los dos casos con la comparación `y == v_k`.
+### Costo de cada operación
 
-    * Si `y > v_k`, esa posición no formaba parte de `c_k` y el código no modifica `M`. El último segmento pierde un elemento mayor que `v_k` y el contador sigue exacto. Como `c_k ≥ 1`, en la pila queda al menos una copia de `v_k`: el arranque `p_k` se conserva y `v_k` sigue siendo el mínimo. ✓
-
-    * Si `y = v_k`, esa posición formaba parte de `c_k` y el código decrementa el contador.
-      * Si después del decremento `c_k ≥ 1`, antes había al menos dos copias de `v_k` en el último segmento. El segmento ocupa más de un casillero, el tope está por encima de `p_k` y el arranque no se mueve. El mínimo global sigue siendo `v_k`. ✓
-      * Si el contador llega a `0`, antes del `pop` se tenía `c_k = 1` y el tope era esa única copia. El segmento empieza en `p_k` con `S[p_k] = v_k`, luego la única copia es `p_k`. Como además es el tope, `p_k = n − 1` y el segmento es el singleton `{n − 1}`. Quitarlo vacía el segmento: el código elimina el par. Si `S` queda vacía, `M` queda vacía. Si no, los segmentos `1..k − 1` cubren exactamente la pila restante y el nuevo tope de `M` es `v_{k − 1}`, el mínimo de lo que queda. ✓
-
-  * `tope()` y `minimo()` no modifican el estado.
-
-* **Conclusión.** Con la pila no vacía, `minimo()` devuelve `M[-1][0] = v_k`. Por la cláusula 2 ese valor es `mín(S)`, que es la postcondición pedida.
-
----
-
-## Terminación
-
-No existen ciclos ni recursión: cada operación ejecuta una secuencia directa de comparaciones y modificaciones aritméticas o de listas en tiempo constante. Por lo tanto, termina en tiempo finito y acotado.
-
----
-
-## Costo y Análisis de Memoria
-
-| Operación | Comparaciones (peor caso) | Accesos a memoria | Peor caso |
+| Operación | Comparaciones en el peor caso | Accesos a memoria | Peor caso |
 | --- | --- | --- | --- |
-| `push(x)` | 2 | $O(1)$ | $O(1)$ |
-| `pop()` | 2 | $O(1)$ | $O(1)$ |
-| `tope()` | 0 | 1 | $O(1)$ |
-| `minimo()` | 0 | 1 | $O(1)$ |
+| `push(x)` | 2 | O(1) | O(1) |
+| `pop()` | 2 | O(1) | O(1) |
+| `tope()` | 0 | 1 | O(1) |
+| `minimo()` | 0 | 1 | O(1) |
 
-### Análisis de Memoria
+`pop()` compara lo que sale con el valor del tope de `M`. Si coincide, mira además si el contador llegó a 0. Son a lo sumo dos comparaciones. Sigue siendo O(1) en el peor caso: ninguna operación le deja el trabajo a la siguiente.
 
-* El peor caso resulta si la secuencia de entrada es estrictamente decreciente ($n, n-1, \dots, 1$), cada elemento insertado constituye un nuevo mínimo estricto. En este escenario, `M` contendrá $n$ pares distintos. Dado que cada par almacena un valor y un contador, el consumo de memoria será ligeramente superior al de la solución original debido al almacenamiento de tuplas ($n$ palabras para `S` y $2n$ palabras para los pares en `M`, totalizando $3n$ palabras). En este caso particular, la variante no mejora el espacio.
-* En secuencias aleatorias o con valores repetidos, el ahorro es notable. Cada vez que aparece un elemento mayor que el mínimo, `M` no crece; cuando el mínimo se repite, solo se incrementa un entero sin requerir celdas adicionales de memoria. Para entradas aleatorias de elementos distintos, el número esperado de cambios de mínimo es de orden logarithmico: $O(\ln n)$.
-* **Conclusión de memoria:** El espacio promedio consumido es de $n + O(\ln n)$ palabras, acercándose asintóticamente al óptimo teórico de $n$ en la práctica para la gran mayoría de casos de uso reales.
+### Cuánta memoria usa
 
+Cuento palabras. `S` guarda los `n` elementos. Cada par de `M` guarda dos: el valor y el contador.
 
+**Peor caso.** Si la entrada es `n, n−1, …, 1`, cada `push` es un mínimo nuevo y `M` acaba con `n` pares. Son `n` palabras de `S` más `2n` de `M`, o sea `3n`. Ahí la variante gasta más que la primera, que se queda en `2n` pase lo que pase. `analisis_pilas_dinamico.py` mete esa sucesión y mide `3n`. No es una recta dibujada a mano.
 
-Para demostrar formalmente por qué la variante de contadores con datos aleatorios consume un espacio de $n + O(\ln n)$ palabras en promedio, debemos analizar cuántas veces se añade un nuevo par a la pila auxiliar $M$.
+**Caso promedio.** Con `n` números distintos puestos en orden aleatorio, un par nuevo aparece cuando el elemento de la posición `i` es menor que todos los anteriores. Entre los `i` primeros, cualquiera puede ser el menor con la misma probabilidad, así que esa chance es `1/i`.
 
----
+Sea `Iᵢ = 1` si el `i`-ésimo es un mínimo nuevo, y `0` si no. Entonces `E[Iᵢ] = 1/i`. El número de pares es `Rₙ = I₁ + … + Iₙ`, y por la linealidad de la esperanza
 
-### Demostración Formal
+\[
+E[R_n] = \sum_{i=1}^{n} \frac{1}{i} = H_n.
+\]
 
-#### 1. Mapeo del problema a "Mínimos de Prefijo" (Records)
+`Hₙ` es el número armónico. Cumple `Hₙ = ln n + γ + O(1/n)`, con `γ ≈ 0.57721`. La memoria esperada es
 
-En la variante de contadores, la pila auxiliar $M$ guarda pares de la forma `[valor_mínimo, contador]`. Analicemos cuándo se añade un **nuevo nodo** a $M$:
+\[
+n + 2\,E[R_n] = n + 2H_n = n + O(\ln n).
+\]
 
-* Si el elemento entrante $x$ es estrictamente menor que el mínimo actual ($x < M[-1][0]$), se crea un **nuevo par** en $M$.
-* Si $x$ es igual al mínimo actual, solo se incrementa el contador del nodo superior de $M$.
-* Si $x$ es mayor, no se modifica $M$.
+La primera pila, en ese mismo caso, sigue en `2n`.
 
-Por lo tanto, el número total de pares almacenados en $M$ coincide exactamente con el número de veces que la secuencia de entrada rompe un récord hacia abajo; es decir, el número de **mínimos de izquierda a derecha** (*left-to-right minima* o *records*) en la secuencia.
+### Lo que mide el programa
 
-#### 2. Modelado probabilístico con variables indicadoras
+`analisis_pilas_dinamico.py` usa `random.Random(20261111)`. Volver a ejecutarlo da la misma prueba, la misma tabla y el mismo gráfico. Hace tres cosas:
 
-Supongamos que tenemos una secuencia de $n$ elementos $X_1, X_2, \dots, X_n$ que son variables aleatorias independientes e idénticamente distribuidas (i.i.d.) con una función de distribución continua (lo que garantiza que la probabilidad de valores duplicados exactos sea cero).
+1. Diez mil `push` y `pop` mezclados, con las dos pilas a la vez. En cada paso el tope coincide, el mínimo coincide, y ese mínimo es el de recorrer `S` entero.
+2. Para cada `n` de la tabla, cinco secuencias aleatorias y una decreciente. Las palabras se cuentan sobre las pilas ya llenas: `n + |M|` en la primera, `n + 2|M|` en la variante.
+3. La columna esperada es `n + 2(ln n + γ)`, la misma cuenta de arriba, sin el término `O(1/n)`.
 
-Definimos una **variable indicadora** $I_i$ para cada posición $i$ (con $1 \le i \le n$):
+La corrida imprime:
 
-$$I_i = \begin{cases} 1 & \text{si } X_i < \min(X_1, X_2, \dots, X_{i-1}) \\  0 & \text{en caso contrario} \end{cases}$$
-
-Es decir, $I_i = 1$ si el elemento $i$-ésimo es menor que todos los elementos que lo preceden (lo que provoca la inserción de un nuevo par en $M$). Por convenio, para $i = 1$, el primer elemento siempre es un mínimo, por lo que $I_1 = 1$.
-
-#### 3. Cálculo de la probabilidad de un nuevo récord
-
-Considerando los primeros $i$ elementos de la secuencia $(X_1, X_2, \dots, X_i)$, debido a la simetría de las variables aleatorias i.i.d., **cualquiera** de estos $i$ elementos tiene exactamente la misma probabilidad de ser el menor de ese subconjunto.
-
-Por lo tanto, la probabilidad de que el $i$-ésimo elemento sea menor que todos los anteriores es:
-
-$$P(I_i = 1) = \frac{1}{i}$$
-
-Como $I_i$ es una variable indicadora, su valor esperado coincide con su probabilidad:
-
-$$E[I_i] = 1 \cdot P(I_i = 1) + 0 \cdot P(I_i = 0) = \frac{1}{i}$$
-
-#### 4. Esperanza matemática del número total de pares en $M$
-
-Sea $R_n$ el número total de pares almacenados en la pila $M$ tras insertar $n$ elementos. Sabemos que $R_n$ es la suma de todas las variables indicadoras:
-
-$$R_n = \sum_{i=1}^{n} I_i$$
-
-Aplicando la **esperanza matemática** y aprovechando la linealidad de la esperanza:
-
-$$E[R_n] = E\left[ \sum_{i=1}^{n} I_i \right] = \sum_{i=1}^{n} E[I_i] = \sum_{i=1}^{n} \frac{1}{i}$$
-
-La suma $\sum_{i=1}^{n} \frac{1}{i}$ es exactamente el $n$-ésimo **número armónico**, denotado como $H_n$.
-
-Por propiedades asintóticas de la serie armónica:
-
-$$H_n = \ln n + \gamma + O\left(\frac{1}{n}\right)$$
-
-Donde $\gamma \approx 0.5772$ es la constante de Euler-Mascheroni. Por lo tanto, el número esperado de elementos en $M$ es:
-
-$$E[R_n] = O(\ln n)$$
-
-#### 5. Cálculo del consumo total de memoria
-
-* La pila principal $S$ almacena los $n$ elementos, consumiendo exactamente $n$ palabras de memoria.
-* La pila auxiliar $M$ almacena $R_n$ pares. Dado que cada par consta de dos valores (el valor mínimo y el contador), $M$ consume $2 \cdot R_n$ palabras de memoria.
-
-Calculando la memoria total esperada:
-
-$$\text{Memoria Total} = n + 2 \cdot E[R_n] = n + 2 H_n$$
-
-Sustituyendo el comportamiento asintótico de $H_n$:
-
-$$\text{Memoria Total} = n + 2(\ln n + O(1)) = n + O(\ln n)$$
-
----
-
-
-
-
-
-
-
----
-
-#### 2. Función de prueba con `assert` para comparar ambos algoritmos
-
-Para garantizar que la variante de contadores se comporta exactamente igual que la solución original en términos funcionales (mismo tope y mismo mínimo ante cualquier secuencia de operaciones), podemos usar el siguiente bloque de pruebas con `assert`:
-
-```python
-import random
-
-SEMILLA = 20261111
-
-def minimo_por_recorrido(elementos):
-    """Mínimo calculado a mano: recorre todos los elementos de la pila."""
-    menor = elementos[0]
-    for valor in elementos[1:]:
-        if valor < menor:
-            menor = valor
-    return menor
-
-def verificar_equivalencia_pilas(num_operaciones=10000, semilla=SEMILLA):
-    rng = random.Random(semilla)
-    pila_original = PilaConMinimo()
-    pila_contador = PilaConMinimoContador()
-
-    for _ in range(num_operaciones):
-        # 60% de probabilidad de hacer push, 40% de pop (si la pila no está vacía)
-        if not pila_original.S or rng.random() < 0.6:
-            x = rng.randint(-500, 500)
-            pila_original.push(x)
-            pila_contador.push(x)
-        else:
-            pila_original.pop()
-            pila_contador.pop()
-
-        if pila_original.S:
-            minimo_manual_original = minimo_por_recorrido(pila_original.S)
-            minimo_manual_contador = minimo_por_recorrido(pila_contador.S)
-            assert pila_original.tope() == pila_contador.tope(), "Error: El tope no coincide"
-            assert pila_original.minimo() == pila_contador.minimo(), "Error: El mínimo no coincide"
-            assert len(pila_original.S) == len(pila_contador.S), "Error: El tamaño de S no coincide"
-            assert pila_original.minimo() == minimo_manual_original, (
-                "Error: el mínimo de la pila original no coincide con el recorrido de S"
-            )
-            assert pila_contador.minimo() == minimo_manual_contador, (
-                "Error: el mínimo de la variante no coincide con el recorrido de S"
-            )
-
-    print("¡Prueba superada! La variante con contadores es funcionalmente equivalente.")
-
-# Ejecutar la prueba
-verificar_equivalencia_pilas()
-
+```text
+>>> ¡Prueba de equivalencia funcional con assert superada con éxito! (semilla 20261111, 10000 operaciones; el mínimo se contrastó en cada paso con un recorrido de toda la pila)
 ```
 
-### Validación Funcional Automatizada
+| n | Alg. 1, promedio | Alg. 1, peor caso | Alg. 2, promedio | Alg. 2, peor caso | Esperado, n + 2Hₙ | ¿Cumple? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | 200.0 | 200 | 114.0 | 300 | 110.36 | sí |
+| 500 | 1000.0 | 1000 | 516.4 | 1500 | 513.58 | sí |
+| 1000 | 2000.0 | 2000 | 1019.6 | 3000 | 1014.97 | sí |
+| 2500 | 5000.0 | 5000 | 2517.2 | 7500 | 2516.8 | sí |
+| 5000 | 10000.0 | 10000 | 5018.8 | 15000 | 5018.19 | sí |
+| 10000 | 20000.0 | 20000 | 10016.0 | 30000 | 10019.58 | sí |
 
-Para comprobar empíricamente que la variante de contadores se comporta de manera idéntica a la solución original ante una secuencia masiva de operaciones aleatorias (inserciones y extracciones intercaladas), se ejecutó una suite de pruebas automatizadas con `assert` utilizando $10,000$ operaciones y la semilla `20261111`. En cada paso, además de comparar las dos pilas entre sí, el mínimo de cada una se contrastó con el mínimo obtenido recorriendo todos los elementos de `S`. 
+La primera pila da `2n` en las dos columnas. La variante da `3n` en la decreciente. El promedio queda al lado de `n + 2Hₙ`: en `n = 100` van 114.0 contra 110.36, y en `n = 10000` van 10016.0 contra 10019.58. La columna esperada usa `ln n + γ`, sin el `1/(2n)` de `Hₙ`; eso cambia la cuenta en una fracción de palabra. Lo que se aparta son las cinco secuencias, y esa diferencia se hace chica al lado de `n`.
 
-El resultado de la ejecución en consola confirma la equivalencia funcional:
-\`\`\`text
->>> ¡Prueba de equivalencia funcional con assert superada con éxito!
-\`\`\`
+![Memoria medida con la semilla 20261111](comparacion_memoria_dinamica.png)
 
-
-hacer el scrip y ejecutar las pruebas de manera que los resultados generen una tabla de respuestas y con esa tabla comprobar el correcto funcionamiento de los algoritmos.
-
-
-
----
-
-#### 3. Script para generar el gráfico comparativo de memoria
-
-
-quisiera que el script lo hagas con la ejecucion de casos, no con datos fijos, que compruebe el caso peor del segundo algoritmo como se comporta en ambos casos, y que compruebes el caso promedio en ambos algorimtos como se comporta en ambos casos, si se cumple la hipotesis de que tenga un costo de memoria de 2n en el primero, y de n + logn en el segundo, al final que haga una tabla donde ponga costo de memoria del primero, costo de memoria del segundo y costo esperado para hacer un analisis a ver si se cumplen las hipótesis.
-
-si es posible y crees que valga la pena, agregar un gráfico, pero me dices como vale la pena hacerlo de manera que respalde los datos encontrados.
-
-Para respaldar el análisis de eficiencia espacial (demostrando visualmente por qué el peor caso de la variante de contadores llega a $3n$ mientras que el promedio con datos aleatorios se acerca a $n$), puedes ejecutar el siguiente script usando la librería `matplotlib`:
-
-```python
-import matplotlib.pyplot as plt
-
-def generar_grafico_comparativo():
-    tamanios = range(10, 1000, 50)
-    mem_original = []
-    mem_contador_aleatorio = []
-    mem_contador_peor_caso = []
-
-    for n in tamanios:
-        # 1. Pila original: siempre consume exactamente 2 * n palabras
-        mem_original.append(2 * n)
-        
-        # 2. Variante de contador con datos aleatorios (crece como n + O(ln n))
-        pila_c_rand = PilaConMinimoContador()
-        datos_rand = [random.randint(1, 1000) for _ in range(n)]
-        for x in datos_rand:
-            pila_c_rand.push(x)
-        # S usa n palabras, M usa 2 palabras por cada elemento único en M
-        palabras_rand = len(pila_c_rand.S) + 2 * len(pila_c_rand.M)
-        mem_contador_aleatorio.append(palabras_rand)
-        
-        # 3. Variante de contador en peor caso (secuencia estrictamente decreciente: 3 * n palabras)
-        mem_contador_peor_caso.append(3 * n)
-
-    # Configuración del gráfico
-    plt.figure(figsize=(9, 5))
-    plt.plot(tamanios, mem_original, label="Original ($2n$ fijo)", color="blue", linewidth=2)
-    plt.plot(tamanios, mem_contador_aleatorio, label="Contador (Datos Aleatorios - Promedio)", color="green", linestyle="--", linewidth=2)
-    plt.plot(tamanios, mem_contador_peor_caso, label="Contador (Peor Caso Estricto: $3n$)", color="red", linestyle=":", linewidth=2)
-    
-    plt.xlabel("Número de elementos en la pila ($n$)")
-    plt.ylabel("Uso de memoria total (Palabras)")
-    plt.title("Análisis Comparativo: Uso de Memoria entre la Pila Original y la Variante de Contadores")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    
-    # Guarda la imagen para insertarla en tu documento .md
-    plt.savefig("comparacion_memoria_pilas.png", dpi=300)
-    plt.show()
-
-# Ejecutar para generar la gráfica
-# generar_grafico_comparativo()
-
-```
-
-### Resultados Empíricos y Verificación de Hipótesis
-
-Al ejecutar las simulaciones dinámicas para distintos tamaños de entrada ($n$), con la semilla `20261111` y cinco repeticiones del caso promedio, se obtuvieron los siguientes valores de consumo de memoria medidos en palabras. Volver a ejecutar `analisis_pilas_dinamico.py` reproduce esta tabla y el gráfico.
-
-| $n$ (elementos) | Alg. 1 (Promedio) | Alg. 1 (Peor Caso) | Alg. 2 (Promedio) | Alg. 2 (Peor Caso) | Esperado ($n + 2H_n$) | ¿Cumple Hipótesis? |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **100** | 200.0 | 200 | 114.0 | 300 | 110.36 | **SÍ** |
-| **500** | 1000.0 | 1000 | 516.4 | 1500 | 513.58 | **SÍ** |
-| **1000** | 2000.0 | 2000 | 1019.6 | 3000 | 1014.97 | **SÍ** |
-| **2500** | 5000.0 | 5000 | 2517.2 | 7500 | 2516.8 | **SÍ** |
-| **5000** | 10000.0 | 10000 | 5018.8 | 15000 | 5018.19 | **SÍ** |
-| **10000** | 20000.0 | 20000 | 10016.0 | 30000 | 10019.58 | **SÍ** |
-
-#### Conclusión del análisis de datos:
-1. **Algoritmo 1 (Original):** Mantiene una estabilidad estricta de $2n$ palabras tanto en promedio como en el peor caso, validando su comportamiento determinista.
-2. **Algoritmo 2 (Variante de Contadores):** En el peor caso estricto (secuencias decrecientes), escala hasta $3n$ palabras. Sin embargo, en el caso promedio con datos aleatorios, los valores medidos convergen de forma muy precisa con la curva teórica $n + 2H_n$, confirmando un ahorro de casi el 50% de memoria auxiliar en escenarios reales.
-
-![Gráfico comparativo de memoria](comparacion_memoria_dinamica.png)
-
-
-Al observar el gráfico generado (comparacion_memoria_dinamica.jpg), la visualización es sumamente limpia, clara y estructurada. A partir de lo que se aprecia visualmente en él, puedes agregar y destacar tres observaciones analíticas muy potentes en tu documento .md para enriquecer la interpretación de los resultados:   E
-
-lementos clave para agregar en tu informe basados en el gráfico:El solapamiento perfecto entre teoría y práctica: En la parte inferior del gráfico se observa que la línea verde discontinua (Caso Promedio Empírico) y la línea naranja de trazo mixto (Costo Esperado Teórico) están prácticamente superpuestas a lo largo de todo el eje $n$. Esto demuestra visualmente que el modelo matemático del número armónico ($n + 2H_n$) predice con altísima precisión el comportamiento real de la estructura con datos aleatorios.   
-
-La brecha de ahorro de memoria (Aprox. 50%): Se distingue claramente la distancia vertical que existe entre la línea azul fija del Algoritmo 1 ($2n$) y el comportamiento del Algoritmo 2 en su caso promedio. Esta separación evidencia de forma intuitiva el ahorro masivo de espacio que aporta la variante de contadores en escenarios reales.   
-
-El contraste crítico del Peor Caso: La línea roja punteada superior (Peor Caso Estricto: $3n$) se dispara de forma lineal y muy por encima de las demás. Esto resalta visualmente el talón de Aquiles del segundo algoritmo: ante secuencias estrictamente decrecientes, penaliza el uso de memoria superando incluso al algoritmo original.   
-
-#### Lectura e Interpretación Visual del Gráfico
-
-El gráfico de rendimiento espacial permite identificar claramente tres zonas de comportamiento diferenciadas:
-1. **Zona Superior (Peor Caso Algoritmo 2):** La línea roja muestra una pendiente pronunciada en $3n$[cite: 2], evidenciando la sobrecarga que suponen los cambios continuos de mínimo.
-2. **Zona Intermedia (Algoritmo 1):** La línea azul se mantiene estable y lineal en $2n$[cite: 2], demostrando su naturaleza determinista e independiente de la distribución de los datos.
-3. **Zona Inferior (Caso Promedio Algoritmo 2 vs. Teórico):** La perfecta convergencia visual entre la curva verde empírica y la curva naranja teórica ($n + 2H_n$)[cite: 2] confirma empíricamente que el número de registros o cambios de mínimo sigue una ley logarítmica $O(\ln n)$, validando el éxito de la optimización espacial.
-
-
-
-#### Conclusión del análisis gráfico:
-
-* **La solución original** mantiene una línea recta y predecible en $2n$ palabras, garantizando estabilidad en el peor caso.
-* **La variante de contadores** demuestra gráficamente su ventaja en escenarios reales o aleatorios (donde el número de cambios de mínimo es logarítmico, $O(\ln n)$), pero penaliza el **peor caso absoluto** alcanzando hasta $3n$ palabras ($n$ de la pila principal más $2n$ de los pares en la pila secundaria), justificando por qué la versión original sigue siendo la elección estándar para cotas estrictas de peor caso.
-
+En el gráfico la recta azul es la primera pila. Su peor caso no se dibuja aparte: es la misma recta, `2n`. La roja es la variante con la sucesión decreciente, `3n`, por encima de la azul. La verde es el promedio medido y la naranja es `n + 2Hₙ`. Van juntas, y las dos quedan por debajo de la azul. Con la sucesión decreciente la auxiliar de la variante son `2n` palabras, el doble de la auxiliar de la primera, y el total sube a `3n`. Por eso la primera sigue siendo la que tiene la cota de memoria en el peor caso.
 
 ### Conclusión
 
-Queda formalmente demostrado que, bajo entradas aleatorias, el uso de memoria de la variante de contadores crece de manera lineal respecto al tamaño de la entrada, pero con un término de crecimiento logarítmico extremadamente bajo: **$n + O(\ln n)$**. Esto explica por qué en la práctica el ahorro de espacio frente al peor caso estricto ($3n$) o frente a la pila original fija ($2n$) es tan notable.
-
-
-
-
-
-
+Las dos contestan `minimo()` en O(1) en el peor caso, y el invariante dice por qué ese valor es el mínimo. La primera usa siempre `2n` palabras. La variante usa `3n` cuando cada elemento es un mínimo nuevo, y `n + O(ln n)` cuando el orden es aleatorio.

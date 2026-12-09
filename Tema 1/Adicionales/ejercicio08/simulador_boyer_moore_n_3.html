@@ -97,7 +97,7 @@
                         </label>
                         <div class="relative">
                             <input type="text" id="arrayInput" 
-                                value="a, a, b, c, a, b, a, c, b" 
+                                value="A, B, C, A, A, B" 
                                 placeholder="Ej: a, a, b  o  1, 2, 3, 1, 2"
                                 class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-100 code-font focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                         </div>
@@ -112,8 +112,11 @@
                 <!-- Presets -->
                 <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-700/40 text-xs">
                     <span class="text-slate-400 font-medium">Ejemplos rápidos:</span>
+                    <button class="preset-btn px-2.5 py-1 bg-slate-700/60 hover:bg-slate-700 text-slate-200 rounded border border-slate-600 transition-colors" data-preset="A, B, C, A, A, B">
+                        A, B, C, A, A, B (traza)
+                    </button>
                     <button class="preset-btn px-2.5 py-1 bg-slate-700/60 hover:bg-slate-700 text-slate-200 rounded border border-slate-600 transition-colors" data-preset="a, a, b">
-                        a, a, b (Falso Positivo)
+                        a, a, b (el más corto)
                     </button>
                     <button class="preset-btn px-2.5 py-1 bg-slate-700/60 hover:bg-slate-700 text-slate-200 rounded border border-slate-600 transition-colors" data-preset="a, b, c, a, b, c, a, b">
                         a, b, c, a, b, c, a, b (2 Frecuentes)
