@@ -22,8 +22,8 @@ def ejecutar_benchmark():
     times_list = []
     
     print(f"Iniciando benchmark con n = {n} objetos...\n")
-    print(f"{'k (bits W)':<12} | {'W':<12} | {'Bits de entrada (b)':<20} | {'Tiempo (s)':<12}")
-    print("-" * 62)
+    print(f"{'k':<6} | {'W = 2^k':<12} | {'bits de W':<10} | {'bits de entrada (b)':<20} | {'tiempo (s)':<12}")
+    print("-" * 72)
     
     for k in k_values:
         W = 2**k
@@ -49,7 +49,7 @@ def ejecutar_benchmark():
         bits_list.append(b_total)
         times_list.append(tiempo_transcurrido)
         
-        print(f"{k:<12} | {W:<12} | {b_total:<20} | {tiempo_transcurrido:<12.6f}")
+        print(f"{k:<6} | {W:<12} | {b_W:<10} | {b_total:<20} | {tiempo_transcurrido:<12.6f}")
         
         # Detener si el tiempo supera los 4 segundos para evitar congelar la terminal
         if tiempo_transcurrido > 4.0:
@@ -58,13 +58,14 @@ def ejecutar_benchmark():
 
     # Generación de la gráfica
     plt.figure(figsize=(10, 6))
-    plt.plot(bits_list, times_list , marker='o', linestyle='-', color='crimson', linewidth=2, label='Tiempo empírico $\Theta(nW)$')
-    plt.title('Crecimiento Exponencial del Algoritmo de la Mochila (Pseudopolinomial)', fontsize=13, fontweight='bold')
+    plt.plot(bits_list, times_list, marker='o', linestyle='-', color='crimson', linewidth=2, label='tiempo medido, n = 40, W = 2^k')
+    plt.title('Tiempo al duplicar W, contra los bits de la entrada', fontsize=13, fontweight='bold')
     plt.xlabel('Tamaño de la entrada en bits ($b$)', fontsize=11)
     plt.ylabel('Tiempo de ejecución (segundos)', fontsize=11)
     plt.grid(True, which="both", ls="--", alpha=0.7)
     plt.legend(fontsize=11)
     plt.tight_layout()
+    plt.savefig('Figure_1.png', dpi=140)
     plt.show()
 
 if __name__ == "__main__":

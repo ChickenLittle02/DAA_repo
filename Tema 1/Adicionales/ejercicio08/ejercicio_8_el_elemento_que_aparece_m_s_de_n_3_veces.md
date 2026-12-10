@@ -6,9 +6,6 @@
 
 Generaliza Boyer-Moore con **dos candidatos** para encontrar los elementos que aparecen más de n/3 veces. Enuncia el invariante reforzado y demuéstralo. Después escribe la versión que devuelve los candidatos con contador positivo **sin verificarlos**, y busca un generador de pruebas que no la atrape. Cuidado: el análogo del generador binario de la conferencia 3 sí la atrapa.
 
-## Cómo encajan
-
-El invariante reforzado es el de Misra-Gries con k = 3 escrito como una partición del prefijo (P3): grupos de tres distintos más las copias que anuncian los contadores. De ahí sale, con el conteo de P2, el teorema en un solo sentido, "todo frecuente está en la tabla"; la recíproca es falsa y por eso hace falta la segunda pasada. El atajo la borra, y para decidir qué generador lo atrapa hay que leer bajo qué hipótesis el teorema se vuelve bicondicional (P5). La sorpresa es que la lección de la conferencia 3 se invierte: el alfabeto pequeño, que allí escondía el error, aquí lo destapa.
 
 ## Solución
 
