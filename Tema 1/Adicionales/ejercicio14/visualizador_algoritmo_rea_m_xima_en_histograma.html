@@ -83,12 +83,23 @@
                         Cargar
                     </button>
                 </div>
-                <div class="flex items-center gap-1">
-                    <button onclick="loadPreset('classic')" title="Clásico [2, 1, 5, 6, 2, 3]" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition cursor-pointer">Clásico</button>
-                    <button onclick="loadPreset('asc')" title="Ascendente [1, 2, 3, 4, 5]" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition cursor-pointer">Ascendente</button>
-                    <button onclick="loadPreset('desc')" title="Descendente [6, 5, 4, 3, 2, 1]" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition cursor-pointer">Descendente</button>
-                    <button onclick="loadPreset('random')" title="Generar Aleatorio" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs rounded-lg border border-slate-700 transition cursor-pointer">🎲 Aleatorio</button>
-                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300">
+                    <span class="font-semibold uppercase tracking-wide text-slate-400">Caso</span>
+                    <select id="caseSelect" onchange="loadPreset(this.value)" class="bg-slate-800 text-slate-100 text-xs rounded-lg border border-slate-600 px-2 py-1.5 max-w-[20rem] cursor-pointer">
+                        <option value="classic">Clásico · 2, 1, 5, 6, 2, 3</option>
+                        <option value="asc">Ascendente · 1, 2, 3, 4, 5</option>
+                        <option value="pico">Pico · 1, 2, 3, 4, 5, 10</option>
+                        <option value="meseta">Meseta · 1, 2, 2, 2</option>
+                        <option value="meseta2">Meseta cerrada · 1, 2, 2, 2, 1</option>
+                        <option value="corte3">Corte en 3 · 1, 2, 3, 4, 3</option>
+                        <option value="corte2">Corte en 2 · 1, 2, 3, 4, 2</option>
+                        <option value="corte1">Corte en 1 · 1, 2, 3, 4, 1</option>
+                        <option value="dos">Dos máximos · 8, 2, 8</option>
+                        <option value="desc">Descendente · 6, 5, 4, 3, 2, 1</option>
+                        <option value="random">Aleatorio · semilla 20261114</option>
+                        <option value="custom" hidden>Arreglo escrito a mano</option>
+                    </select>
+                </label>
             </div>
         </div>
         <!-- Mensaje de error discreto -->
@@ -159,9 +170,10 @@
                 </div>
 
                 <!-- Explicación en Tiempo Real del Paso Actual -->
-                <div id="stepDescription" class="mb-4 p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">
+                <div id="stepDescription" class="mb-3 p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">
                     Presiona <strong>Siguiente</strong> o <strong>Reproducir</strong> para iniciar el recorrido.
                 </div>
+                <div id="caseNote" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
 
                 <!-- Contenedor Gráfico Sincronizado (Eje Y + Área de Barras + Array + Puntero) -->
                 <div class="w-full overflow-x-auto pb-2">
@@ -295,7 +307,7 @@
                 <div class="flex items-center justify-between mb-2">
                     <div>
                         <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Pila Monótona (<span class="font-mono text-indigo-600">stack</span>)</h3>
-                        <p class="text-[11px] text-slate-500">Almacena índices en orden estrictamente creciente de altura</p>
+                        <p class="text-[11px] text-slate-500">Índices crecientes. Las alturas no decrecen: una igual se queda.</p>
                     </div>
                     <span id="stackSizeBadge" class="text-xs font-mono font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200">
                         Tamaño: 0
@@ -347,8 +359,77 @@
         let playInterval = null;
         let playSpeed = 950;
 
+        const CASOS = {
+            classic: {
+                H: [2, 1, 5, 6, 2, 3],
+                note: 'Traza del texto. En i = 4 salen la altura 6 (área 6, solo su casilla) y la altura 5 (ancho 2, área 10). El máximo es 10, índices [2..3]. El centinela vacía el resto con áreas 3, 8 y 6.'
+            },
+            asc: {
+                H: [1, 2, 3, 4, 5],
+                note: 'El histograma entero y la última barra valen 5 cada uno. No son el máximo. El centinela saca las barras de arriba abajo y, al sacar la altura 3, el ancho llega hasta el inicio: [2..4], área 9. Hay 15 intervalos posibles y solo 5 rectángulos evaluados.'
+            },
+            pico: {
+                H: [1, 2, 3, 4, 5, 10],
+                note: 'La columna de 10, sola, vale 10. No es el máximo. Al vaciar la pila salen dos rectángulos de área 12: [3..5] a altura 4 y [2..5] a altura 3. Los dos quedan marcados como máximo.'
+            },
+            meseta: {
+                H: [1, 2, 2, 2],
+                note: 'Empate de alturas. 2 > 2 es falso, así que las tres alturas 2 se quedan hasta el centinela. Se sacan de derecha a izquierda, con anchos 1, 2 y 3. El máximo es 6, el tramo [1..3].'
+            },
+            meseta2: {
+                H: [1, 2, 2, 2, 1],
+                note: 'La misma meseta, cerrada por un 1 a la derecha. Al llegar ese 1 se sacan los 2, y el máximo otra vez es 6, [1..3]. El 1 de la derecha no entra en ese rectángulo.'
+            },
+            corte3: {
+                H: [1, 2, 3, 4, 3],
+                note: 'El segundo 3 saca solo a la 4 (área 4) y se detiene: 3 > 3 es falso. El máximo, 9, sale con el centinela, [2..4] a altura 3.'
+            },
+            corte2: {
+                H: [1, 2, 3, 4, 2],
+                note: 'La altura 2 saca a la 4 y a la 3, y se detiene en la otra 2, que tiene la misma altura. El máximo es 8, [1..4] a altura 2.'
+            },
+            corte1: {
+                H: [1, 2, 3, 4, 1],
+                note: 'La altura 1 saca todo lo que es más alto. Hay dos rectángulos de área 6: [2..3] a altura 3 y [1..3] a altura 2. El histograma completo vale 5.'
+            },
+            dos: {
+                H: [8, 2, 8],
+                note: 'Dos máximos distintos, los dos de área 8: la primera barra y la tercera. El rectángulo del medio, ancho 3 y altura 2, vale 6 y queda por debajo. El verde marca el primero; la lista nombra los dos.'
+            },
+            desc: {
+                H: [6, 5, 4, 3, 2, 1],
+                note: 'Cada barra nueva es más baja y saca a la anterior. La pila queda vacía, así que el ancho es i y el rectángulo llega hasta el índice 0. El máximo es 12, en [0..2] a altura 4 y en [0..3] a altura 3. La barra de 6, sola, vale 6.'
+            }
+        };
+
+        function mostrarNota(tipo) {
+            const nota = document.getElementById('caseNote');
+            if (!nota) return;
+            if (CASOS[tipo]) {
+                nota.textContent = CASOS[tipo].note;
+                return;
+            }
+            if (tipo === 'random') {
+                nota.textContent = 'Semilla 20261114. Volver a elegir este caso devuelve el mismo arreglo. Cada pop sigue siendo un rectángulo: altura de la barra por el ancho i − s − 1.';
+                return;
+            }
+            const n = H.length;
+            nota.textContent = `Arreglo escrito a mano, n = ${n}. Hay ${n * (n + 1) / 2} intervalos posibles. La pila evalúa uno por barra, al sacarla. El ancho es i si la pila queda vacía, y i − s − 1 si debajo quedó el índice s.`;
+        }
+
+        function histogramaAleatorio() {
+            let seed = 20261114;
+            const rnd = () => {
+                seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+                return seed / 4294967296;
+            };
+            const len = 6 + Math.floor(rnd() * 4);
+            return Array.from({ length: len }, () => 1 + Math.floor(rnd() * 8));
+        }
+
         // Inicialización al cargar
         window.onload = () => {
+            mostrarNota('classic');
             generateSimulationSteps(H);
             renderCurrentStep();
         };
@@ -388,6 +469,9 @@
 
             errorBanner.classList.add('hidden');
             H = parsed;
+            const selector = document.getElementById('caseSelect');
+            if (selector) selector.value = 'custom';
+            mostrarNota('custom');
             generateSimulationSteps(H);
             renderCurrentStep();
         }
@@ -403,14 +487,11 @@
         function loadPreset(type) {
             stopPlay();
             document.getElementById('errorBanner').classList.add('hidden');
-            if (type === 'classic') H = [2, 1, 5, 6, 2, 3];
-            else if (type === 'asc') H = [1, 2, 3, 4, 5, 6];
-            else if (type === 'desc') H = [6, 5, 4, 3, 2, 1];
-            else if (type === 'random') {
-                const len = Math.floor(Math.random() * 4) + 6; // 6 a 9 barras
-                H = Array.from({ length: len }, () => Math.floor(Math.random() * 8) + 1);
-            }
+            if (CASOS[type]) H = CASOS[type].H.slice();
+            else if (type === 'random') H = histogramaAleatorio();
+            else return;
             document.getElementById('arrayInput').value = H.join(', ');
+            mostrarNota(type);
             generateSimulationSteps(H);
             renderCurrentStep();
         }
@@ -423,175 +504,157 @@
             const n = arr.length;
             const stack = [];
             let maxArea = 0;
-            let bestRect = null; // { left, right, height, area, barIdx }
+            let bestRect = null; // el primero que alcanzó el máximo
+            let optima = [];
             const evaluatedHistory = [];
+            const intervalos = n * (n + 1) / 2;
 
-            // Paso inicial (estado 0)
-            steps.push({
+            function emit(fields) {
+                steps.push({
+                    maxArea,
+                    bestRect: bestRect ? { ...bestRect } : null,
+                    optima: optima.map(r => ({ ...r })),
+                    history: evaluatedHistory.map(r => ({ ...r })),
+                    candidateRect: null,
+                    poppedIdx: null,
+                    pushedIdx: null,
+                    comparingTopIdx: null,
+                    comparisonResult: null,
+                    ...fields
+                });
+            }
+
+            emit({
                 i: 0,
-                currentHeight: arr[0],
+                currentHeight: arr.length ? arr[0] : 0,
                 isSentinel: false,
                 stack: [],
-                poppedIdx: null,
-                pushedIdx: null,
-                comparingTopIdx: null,
-                comparisonResult: null,
-                candidateRect: null,
-                maxArea: 0,
-                bestRect: null,
-                history: [],
                 activeLine: 1,
-                description: `Estado inicial. El arreglo tiene n = ${n} barras. Iniciamos con la pila vacía y max_area = 0.`
+                description: `Estado inicial. El arreglo tiene n = ${n} barras y ${intervalos} intervalos posibles. La pila empieza vacía. Cada barra aportará un solo rectángulo, el que se calcula al sacarla.`
             });
 
             for (let i = 0; i <= n; i++) {
                 const isSentinel = (i === n);
                 const currentHeight = isSentinel ? 0 : arr[i];
 
-                // Paso: Avanzar puntero i y establecer límite de altura actual (current_height)
-                steps.push({
+                emit({
                     i,
                     currentHeight,
                     isSentinel,
                     stack: [...stack],
-                    poppedIdx: null,
-                    pushedIdx: null,
                     comparingTopIdx: stack.length > 0 ? stack[stack.length - 1] : null,
-                    comparisonResult: null,
-                    candidateRect: null,
-                    maxArea,
-                    bestRect: bestRect ? { ...bestRect } : null,
-                    history: [...evaluatedHistory],
                     activeLine: 2,
                     description: isSentinel
-                        ? `Iteración final i = ${n} (Centinela): Establecemos límite de altura mínima current_height = 0 para vaciar las barras restantes de la pila.`
-                        : `Iteración i = ${i}: El puntero señala H[${i}] = ${currentHeight}. Este valor (${currentHeight}) actúa como límite de altura de comparación.`
+                        ? `Centinela, i = ${n}. La fila ámbar es current_height = 0. Con alturas positivas eso saca todo lo que queda, porque 0 es menor que cada barra.`
+                        : `i = ${i}. El puntero está en H[${i}] = ${currentHeight}. La fila ámbar marca ese límite: se saca el tope solo si su altura es estrictamente mayor.`
                 });
 
-                // Evaluar ciclo while
                 while (stack.length > 0 && arr[stack[stack.length - 1]] > currentHeight) {
                     const topIdx = stack[stack.length - 1];
                     const topHeight = arr[topIdx];
 
-                    // Paso de comparación verdadera (H[top] > current_height)
-                    steps.push({
+                    emit({
                         i,
                         currentHeight,
                         isSentinel,
                         stack: [...stack],
-                        poppedIdx: null,
-                        pushedIdx: null,
                         comparingTopIdx: topIdx,
-                        comparisonResult: `${topHeight} > ${currentHeight} (Verdadero → Extraer)`,
-                        candidateRect: null,
-                        maxArea,
-                        bestRect: bestRect ? { ...bestRect } : null,
-                        history: [...evaluatedHistory],
+                        comparisonResult: `${topHeight} > ${currentHeight} → extraer`,
                         activeLine: 3,
-                        description: `Comparación: El tope de la pila (idx ${topIdx}, altura ${topHeight}) es mayor que el límite actual (${currentHeight}). La barra ${topIdx} encontró su pared derecha en i = ${i}.`
+                        description: `El tope es el índice ${topIdx}, altura ${topHeight}, y ${topHeight} > ${currentHeight}. La pared derecha de esa barra es i = ${i}.`
                     });
 
-                    // Extraer elemento (POP) y calcular su rectángulo
                     stack.pop();
                     const leftBoundIdx = stack.length === 0 ? -1 : stack[stack.length - 1];
                     const leftInclusive = leftBoundIdx + 1;
                     const rightInclusive = i - 1;
-                    const width = stack.length === 0 ? i : (i - stack[stack.length - 1] - 1);
+                    const width = leftBoundIdx < 0 ? i : (i - leftBoundIdx - 1);
+                    const widthExpr = leftBoundIdx < 0
+                        ? `i = ${i} (la pila quedó vacía)`
+                        : `i − s − 1 = ${i} − ${leftBoundIdx} − 1`;
                     const area = topHeight * width;
                     const isNewRecord = area > maxArea;
+                    const isTie = !isNewRecord && area === maxArea && area > 0;
+                    const rect = {
+                        left: leftInclusive,
+                        right: rightInclusive,
+                        height: topHeight,
+                        width: width,
+                        area: area,
+                        barIdx: topIdx
+                    };
 
                     if (isNewRecord) {
                         maxArea = area;
-                        bestRect = {
-                            left: leftInclusive,
-                            right: rightInclusive,
-                            height: topHeight,
-                            area: area,
-                            barIdx: topIdx
-                        };
+                        bestRect = { ...rect };
+                        optima = [{ ...rect }];
+                    } else if (isTie) {
+                        optima.push({ ...rect });
                     }
 
-                    const evalRecord = {
+                    let verdict;
+                    if (isNewRecord) verdict = `Pasa a ser el máximo, ${area}.`;
+                    else if (isTie) verdict = `Empata el máximo ${area}. Los dos se conservan.`;
+                    else verdict = `Queda por debajo del máximo ${maxArea}.`;
+
+                    evaluatedHistory.push({
                         stepNum: evaluatedHistory.length + 1,
                         barIdx: topIdx,
                         height: topHeight,
                         width: width,
+                        widthExpr,
                         area: area,
                         left: leftInclusive,
                         right: rightInclusive,
                         limitHeight: currentHeight,
-                        isNewRecord: isNewRecord,
+                        isNewRecord,
+                        isTie,
                         maxAreaAfter: maxArea
-                    };
-                    evaluatedHistory.push(evalRecord);
+                    });
 
-                    steps.push({
+                    emit({
                         i,
                         currentHeight,
                         isSentinel,
                         stack: [...stack],
                         poppedIdx: topIdx,
-                        pushedIdx: null,
-                        comparingTopIdx: null,
-                        comparisonResult: `POP idx ${topIdx} → Área = ${topHeight} × ${width} = ${area}`,
-                        candidateRect: {
-                            left: leftInclusive,
-                            right: rightInclusive,
-                            height: topHeight,
-                            width: width,
-                            area: area,
-                            barIdx: topIdx,
-                            isNewRecord
-                        },
-                        maxArea,
-                        bestRect: bestRect ? { ...bestRect } : null,
-                        history: [...evaluatedHistory],
+                        comparisonResult: `${topHeight} × ${width} = ${area}`,
+                        candidateRect: { ...rect, isNewRecord, isTie },
                         activeLine: isNewRecord ? 7 : 6,
-                        description: `POP(idx ${topIdx}): Altura = ${topHeight}, Ancho = ${width} (rango [${leftInclusive}..${rightInclusive}]). Área = ${topHeight} × ${width} = ${area}. ${isNewRecord ? `¡Nuevo máximo global: ${maxArea}!` : `No supera el máximo (${maxArea}).`}`
+                        description: `Pop del índice ${topIdx}. Altura ${topHeight}. Ancho = ${widthExpr} = ${width}. Rango [${leftInclusive}..${rightInclusive}]. Área = ${topHeight} × ${width} = ${area}. ${verdict}`
                     });
                 }
 
-                // Si la pila no está vacía, mostrar por qué se detiene el while (H[top] <= current_height)
                 if (stack.length > 0 && !isSentinel) {
                     const topIdx = stack[stack.length - 1];
                     const topHeight = arr[topIdx];
-                    steps.push({
+                    const igual = topHeight === currentHeight;
+                    emit({
                         i,
                         currentHeight,
                         isSentinel,
                         stack: [...stack],
-                        poppedIdx: null,
-                        pushedIdx: null,
                         comparingTopIdx: topIdx,
-                        comparisonResult: `${topHeight} ≤ ${currentHeight} (Falso → Fin while)`,
-                        candidateRect: null,
-                        maxArea,
-                        bestRect: bestRect ? { ...bestRect } : null,
-                        history: [...evaluatedHistory],
+                        comparisonResult: `${topHeight} ≤ ${currentHeight} → el tope se queda`,
                         activeLine: 3,
-                        description: `Fin del while: El tope de la pila (idx ${topIdx}, altura ${topHeight}) es menor o igual que current_height (${currentHeight}). Se preserva la monotonía.`
+                        description: igual
+                            ? `El tope (índice ${topIdx}) también tiene altura ${topHeight}. Como la comparación es estricta, no se saca: las dos barras iguales siguen en la pila.`
+                            : `El tope (índice ${topIdx}, altura ${topHeight}) ya no supera el límite ${currentHeight}. El while para y la barra actual entra encima.`
                     });
                 }
 
-                // Push del índice i
                 stack.push(i);
-                steps.push({
+                const lista = optima.map(r => `[${r.left}..${r.right}]`).join(' y ');
+                emit({
                     i,
                     currentHeight,
                     isSentinel,
                     stack: [...stack],
-                    poppedIdx: null,
                     pushedIdx: i,
-                    comparingTopIdx: null,
-                    comparisonResult: null,
-                    candidateRect: null,
-                    maxArea,
-                    bestRect: bestRect ? { ...bestRect } : null,
-                    history: [...evaluatedHistory],
                     activeLine: 8,
                     description: isSentinel
-                        ? `PUSH(${i}): Se inserta el centinela en la pila. Todas las barras reales han sido evaluadas. Área máxima final = ${maxArea}.`
-                        : `PUSH(${i}): Insertamos el índice ${i} (altura ${currentHeight}) en la cima de la pila.`
+                        ? `Entra el índice ${i}, el centinela. Se evaluaron ${evaluatedHistory.length} rectángulos, uno por barra sacada. Los intervalos posibles son ${intervalos}. El máximo es ${maxArea}${optima.length > 1 ? `, en ${lista}` : ''}.`
+                        : `Push del índice ${i}, altura ${currentHeight}. La pila queda ${stack.join(', ')}.`
                 });
             }
 
@@ -818,11 +881,15 @@
 
             // 2. Métrica de Área Máxima Global
             document.getElementById('metricMaxArea').textContent = step.maxArea;
-            if (step.bestRect) {
-                document.getElementById('metricMaxDetails').textContent = 
-                    `[idx ${step.bestRect.left}..${step.bestRect.right}]`;
-                document.getElementById('metricMaxFormula').textContent = 
-                    `Altura ${step.bestRect.height} × Ancho ${step.bestRect.right - step.bestRect.left + 1} (barra base idx ${step.bestRect.barIdx})`;
+            const optima = step.optima || [];
+            if (optima.length > 0) {
+                const lista = optima.map(r => `[${r.left}..${r.right}]`).join(', ');
+                document.getElementById('metricMaxDetails').textContent =
+                    optima.length > 1 ? `${optima.length} rectángulos` : `[${optima[0].left}..${optima[0].right}]`;
+                document.getElementById('metricMaxFormula').textContent =
+                    optima.length > 1
+                        ? `Empate. Los rangos son ${lista}. El sombreado verde es el primero.`
+                        : `Altura ${optima[0].height} × ancho ${optima[0].width}, barra ${optima[0].barIdx}.`;
             } else {
                 document.getElementById('metricMaxDetails').textContent = '';
                 document.getElementById('metricMaxFormula').textContent = 'Aún no se ha cerrado ningún rectángulo.';
@@ -877,28 +944,35 @@
                     const isLatest = (idx === 0 && step.candidateRect !== null);
                     const row = document.createElement('div');
                     row.className = `p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
-                        item.isNewRecord 
-                            ? 'bg-emerald-50/90 border-emerald-300' 
-                            : isLatest 
-                                ? 'bg-rose-50 border-rose-300' 
-                                : 'bg-slate-50 border-slate-200'
+                        item.isNewRecord
+                            ? 'bg-emerald-50/90 border-emerald-300'
+                            : item.isTie
+                                ? 'bg-amber-50 border-amber-300'
+                                : isLatest
+                                    ? 'bg-rose-50 border-rose-300'
+                                    : 'bg-slate-50 border-slate-200'
                     }`;
+                    const marca = item.isNewRecord
+                        ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded">Máximo</span>'
+                        : item.isTie
+                            ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-white rounded">También máximo</span>'
+                            : '';
                     row.innerHTML = `
                         <div class="flex flex-col">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-mono font-bold text-slate-700">#${item.stepNum} POP(idx ${item.barIdx})</span>
-                                ${item.isNewRecord ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded">★ Nuevo Máx</span>' : ''}
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-mono font-bold text-slate-700">#${item.stepNum} pop ${item.barIdx}</span>
+                                ${marca}
                             </div>
                             <span class="text-[11px] text-slate-500 font-mono mt-0.5">
-                                Rango [${item.left}..${item.right}] • Límite comparador: h=${item.limitHeight}
+                                [${item.left}..${item.right}] · ancho = ${item.widthExpr || item.width} · límite h = ${item.limitHeight}
                             </span>
                         </div>
                         <div class="text-right font-mono shrink-0">
-                            <div class="font-bold text-sm ${item.isNewRecord ? 'text-emerald-700' : 'text-slate-800'}">
+                            <div class="font-bold text-sm ${item.isNewRecord || item.isTie ? 'text-emerald-700' : 'text-slate-800'}">
                                 ${item.height} × ${item.width} = ${item.area}
                             </div>
                             <div class="text-[10px] text-slate-500">
-                                Máx acum: ${item.maxAreaAfter}
+                                máx ${item.maxAreaAfter}
                             </div>
                         </div>
                     `;

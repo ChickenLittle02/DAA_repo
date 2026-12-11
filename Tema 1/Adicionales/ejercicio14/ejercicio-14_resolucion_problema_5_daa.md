@@ -1,103 +1,73 @@
-# Examen Final DAA - Pregunta Larga: Área Máxima en un Histograma
+# Ejercicio 14 — Área máxima en un histograma
 
----
+## Enunciado
 
-## 1. Definición Formal del Problema
+Dado un histograma de \(n\) barras de ancho 1, hallar el rectángulo de mayor área que cabe bajo las barras.
 
-Dado un arreglo $H = [h_1, h_2, \dots, h_n]$ de $n$ enteros no negativos en el modelo **RAM / Word RAM** (donde cada índice y altura cabe en una palabra de memoria de $w = \Omega(\log n)$ bits), cada elemento $h_i$ representa la altura de una barra vertical de ancho $1$ en la posición $i \in \{1, \dots, n\}$.
+Las alturas son enteros no negativos. En el modelo RAM cada índice y cada altura caben en una palabra. La barra \(i\), con \(1 \le i \le n\), tiene altura \(h_i\).
 
+![El histograma de las figuras y de la página](histograma1.1.jpeg)
 
-![Ejemplo de histograma](histograma1.1.jpeg)
+Un rectángulo sobre las columnas \(l\) a \(r\), con \(1 \le l \le r \le n\), tiene ancho \(r - l + 1\) y altura igual a la barra más baja del tramo:
 
+$$A(l, r) = (r - l + 1) \cdot \min_{l \le k \le r} h_k.$$
 
-Un **rectángulo válido** delimitado por los índices $(l, r)$ con $1 \le l \le r \le n$ tiene un ancho $W(l, r) = r - l + 1$ y una altura acotada por la barra más baja en dicho intervalo:
-$$H_{min}(l, r) = \min_{l \le k \le r} \{ h_k \}$$
+En las fotos las columnas van numeradas del 1 al 6. El arreglo es \(H = [2, 1, 5, 6, 2, 3]\). En el código y en la página la misma barra de la izquierda es el índice 0: la de altura 5 es la columna 3 de la foto y el índice 2 del código.
 
+Las tres últimas columnas de la foto, la 4, la 5 y la 6, tienen alturas 6, 2 y 3. El mínimo es 2 y el ancho es \(6 - 4 + 1 = 3\), así que
 
-El área de este rectángulo viene dada por la función:
-$$A(l, r) = (r - l + 1) \cdot \min_{l \le k \le r} \{ h_k \}$$
+$$A(4, 6) = 3 \cdot 2 = 6.$$
 
-![Ejemplo de histograma con rectángulo](histograma2.jpeg)
-ARREGLAR: en esta foto hacer que las barras queden consecutivas una de otra, no con un espacio intermedio, que cada barra empiece en el estremo derecho de la anterior y quisiera que me quitaras el rectángulo máximo señalado en amarillo, quiero que me dejes solo la explicación del cálculo para el rectángulo en verde de la derecha que usa las 3 últimas columnas 4, 5 y 6 y que me dejes el recuadro con toda la definicion del calculo del area de ese rectangulo
+En índices del código son las posiciones 3, 4 y 5. Ese rectángulo es válido. El de área máxima es otro.
 
-**Objetivo:** Determinar el área máxima posible entre todos los rectángulos válidos construibles en el histograma:
-$$A^* = \max_{1 \le l \le r \le n} A(l, r)$$
+![Cálculo de un rectángulo válido: columnas 4 a 6, área 6](histograma2.jpeg)
 
-![Ejemplo de histograma](histograma1.jpeg)
+El objetivo es
 
----
+$$A^* = \max_{1 \le l \le r \le n} A(l, r).$$
 
-## 2. Descripción del Algoritmo (Pila Monótona Estricta)
+En este histograma \(A^* = 10\): las columnas 3 y 4 de la foto, alturas 5 y 6, ancho 2 y altura del rectángulo 5.
 
+![El rectángulo de área 10](histograma1.jpeg)
 
-## 2. Solución Inicial: Enfoque Cuadrático $O(n^2)$
+## Solución
 
-Para encontrar el rectángulo de área máxima, una primera aproximación consiste en asumir que la barra $i$ (con altura $h_i$) es la barra más baja del rectángulo que queremos construir, de manera que surge la cuestión ¿cuánto podemos extender este rectángulo hacia los lados?
-* **Hacia la izquierda:** Podemos avanzar siempre que encontremos barras con altura mayor o igual a $h_i$. Nos detenemos en el instante en que encontramos la primera barra con altura estrictamente menor a $h_i$ pues si agregamos esa barra al conjunto entonces la altura del rectángulo disminuye. Llamemos a su índice $L_i$ (el *primer menor a la izquierda*).
+La página `visualizador_algoritmo_rea_m_xima_en_histograma.html` abre con este arreglo, en el caso **Clásico** del menú. Los índices de la traza son los de esa página. En cada extracción escribe el ancho, `i` si la pila queda vacía y `i − s − 1` si debajo quedó el índice `s`, y pinta en ámbar la fila de `current_height`. Al terminar dice cuántos rectángulos evaluó y cuántos intervalos hay, \(n(n+1)/2\).
 
-ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior, marque la barra inicial que estamos tomando como referencia, una flecha hacia la izquierda y la barra donde se detiene el rectangulo por ser una barra extrictamente menor a h_i
+Las alturas del ejemplo son positivas. Con esa hipótesis el centinela de altura 0 es menor que todas las barras y vacía la pila. Una barra de altura 0 tendría área 0: la comparación `>` del código no la saca cuando el centinela también vale 0, y el máximo no cambia. La traza y la página usan alturas positivas.
 
-* **Hacia la derecha:** De forma simétrica, avanzamos mientras las barras tengan altura mayor o igual a $h_i$, deteniéndonos en la primera barra cuya altura sea estrictamente menor a $h_i$. Llamemos a su índice $R_i$ (el *primer menor a la derecha*).
+### El rectángulo de una sola barra
 
-ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
+Fijada la barra \(i\), el rectángulo más ancho de altura exactamente \(h_i\) llega, por la izquierda, hasta la primera barra estrictamente menor, y lo mismo por la derecha. Si se incluyera esa barra menor, la altura del rectángulo bajaría. Llamo \(L_i\) al índice de la primera menor a la izquierda y \(R_i\) al de la primera menor a la derecha. El tramo útil es \([L_i + 1,\ R_i - 1]\), el ancho es \(R_i - L_i - 1\) y el área es \(h_i\) por ese ancho.
 
-De este modo, el rectángulo más ancho posible que tiene altura exacta $h_i$ abarca estrictamente el intervalo abierto $(L_i, R_i)$, lo que equivale al intervalo cerrado $[L_i + 1, R_i - 1]$. Su ancho viene dado por:
-$$W_i = (R_i - 1) - (L_i + 1) + 1 = R_i - L_i - 1$$
+En el ejemplo, con índices del código, la barra de altura 6 es el índice 3. A su izquierda el índice 2 tiene altura 5, que es menor: \(L = 2\). A su derecha el índice 4 tiene altura 2, que es menor: \(R = 4\). El ancho es \(4 - 2 - 1 = 1\) y el área es 6. Es la misma cuenta que hará la pila cuando saque ese índice.
 
-Y su área máxima asociada es:
-$$A_i = h_i \cdot (R_i - L_i - 1)$$
+Buscar \(L_i\) y \(R_i\) desde cero, para cada una de las \(n\) barras, mira en el peor caso \(\Theta(n)\) casillas por barra. El total es \(\Theta(n^2)\). Pasa si las alturas vienen ordenadas de menor a mayor: cada búsqueda recorre todo lo que hay a un lado. La memoria auxiliar es \(O(1)\).
 
+### La pila
 
-**Complejidad de esta idea:**
-Para cada una de las $n$ barras, realizar una búsqueda lineal hacia la izquierda para hallar $L_i$ y hacia la derecha para hallar $R_i$ toma en el peor caso $O(n)$ operaciones (por ejemplo, si todas las barras tienen la misma altura o están ordenadas de forma creciente). Al repetir este proceso para las $n$ barras, el tiempo total de ejecución es $\Theta(n^2)$ con espacio auxiliar $O(1)$.
+Recorrer de izquierda a derecha evita repetir esas búsquedas. Mientras las alturas no bajan, el límite derecho todavía no apareció, y el límite izquierdo de cada barra es la anterior que quedó pendiente. Cuando llega una barra estrictamente más baja, el límite derecho de las que la superan es el índice actual: ya se puede calcular su área y descartarlas. La que llega más tarde choca antes con esta barra baja, así que la descartada no vuelve a ser límite izquierdo de nadie.
 
----
+Esas pendientes se guardan en una pila, de la más antigua en el fondo a la más reciente en el tope. Los índices crecen. Las alturas no decrecen: una altura igual se queda, porque el `while` solo saca cuando el tope es estrictamente más alto. Sacar la más reciente primero es el orden de la pila.
 
-## 3. Transición a la Solución Óptima Lineal $O(n)$
+Cada índice entra una vez y sale a lo sumo una vez. El número de `push` y de `pop` es a lo sumo \(2n\) más el centinela, y el tiempo queda en \(O(n)\). La cuenta con créditos y con potencial está más abajo.
 
-El cuello de botella del algoritmo $O(n^2)$ radica en que repetimos comparaciones innecesarias al buscar $L_i$ y $R_i$ desde cero para cada barra. Observemos qué ocurre cuando recorremos el histograma de izquierda a derecha:
-
-1. **Mientras las alturas crecen ($h_1 \le h_2 \le \dots \le h_k$):**
-   No podemos calcular todavía el área máxima de ninguna de estas barras, porque no sabemos hasta dónde se extenderán por la derecha (su límite $R_i$ aún no ha aparecido). Sin embargo, para cualquier barra $k$ en esta secuencia creciente, ya conocemos su límite izquierdo $L_k$: es simplemente la barra inmediatamente anterior en la secuencia creciente.
-
-ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
-
-2. **Cuando aparece una barra más baja ($h_i < h_k$):**
-   En el momento en que encontramos una barra $i$ más baja que la barra $k$ anterior, **hemos descubierto el límite derecho $R_k = i$** para la barra $k$ (y para cualquier otra barra previa que también sea más alta que $h_i$). 
-   * Como ya sabíamos cuál era su límite izquierdo $L_k$ y acabamos de encontrar su límite derecho $R_k$, **ya tenemos toda la información necesaria para calcular el área máxima de la barra $k$**.
-
-   ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
-
-
-
-   * Una vez calculada su área, la barra $k$ deja de ser útil para el futuro: cualquier rectángulo posterior que intente cruzar hacia la izquierda chocará primero con la nueva barra $i$ (que es más baja que $k$), por lo que $k$ nunca volverá a ser el límite izquierdo de nadie. Podemos descartarla para siempre.
-
-
-   ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
-
-**La estructura de datos ideal:**
-Necesitamos almacenar los índices de las barras cuya área aún no hemos resuelto, manteniéndolas en orden estrictamente creciente de altura. Cuando llega una barra más baja, resolvemos y descartamos las barras más altas desde la más reciente hasta la más antigua. Este comportamiento LIFO (*Last-In, First-Out*) corresponde exactamente a una **Pila Monótona Creciente**.
-
-Como cada barra entra a la pila exactamente una vez y sale como máximo una vez, el número total de operaciones de inserción (`push`) y extracción (`pop`) es a lo sumo $2n$, reduciendo la complejidad temporal a **$O(n)$**.
-
----
-
-## 4. Pseudocódigo y Explicación Intuitiva
+### Código
 
 ```python
 def area_maxima_histograma(H: list[int]) -> int:
     n = len(H)
-    stack = []  # Pila que almacena índices
+    stack = []  # índices, alturas no decrecientes
     max_area = 0
 
     for i in range(n + 1):
-        # Elemento centinela al final con altura 0 para vaciar la pila
+        # i == n es el centinela. Con alturas positivas, 0 las saca a todas.
         current_height = 0 if i == n else H[i]
 
         while stack and H[stack[-1]] > current_height:
             top_idx = stack.pop()
             height = H[top_idx]
-            # Si la pila queda vacía, el límite izquierdo llega hasta el inicio (índice 0)
+            # Pila vacía: el rectángulo llega hasta el índice 0.
             width = i if not stack else (i - stack[-1] - 1)
             max_area = max(max_area, height * width)
 
@@ -106,196 +76,171 @@ def area_maxima_histograma(H: list[int]) -> int:
     return max_area
 ```
 
-### ¿Cómo funciona paso a paso?
+`H[stack[-1]]` es la altura del tope. `top_idx` es el índice que se acaba de sacar. El ancho `i - stack[-1] - 1` usa el índice que quedó debajo, excluido por los dos extremos.
 
-Para entender el código de forma sencilla, imagina que la pila (`stack`) es una **sala de espera** donde guardamos los índices de las barras que están "en pausa", esperando encontrar una barra más baja a su derecha que les ponga un límite.
+### El mismo histograma, barra por barra
 
-1. **La regla de la sala de espera (Pila creciente):**
-   Recorremos el histograma de izquierda a derecha (índice `i`). Solo permitimos que una barra entre a la pila si es más alta (o igual) que la última que entró (`H[stack[-1]] <= current_height`). Así garantizamos que dentro de la pila las alturas siempre van en aumento.
+\(H = [2, 1, 5, 6, 2, 3]\). La pila se escribe de izquierda a derecha, el fondo primero. Cada fila es un `push` o un `pop`. El rango es el de las columnas que entran en el rectángulo, en índices del código.
 
-      ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
+| i | altura | acción | pila después | rango | ancho | área | máximo |
+|---|---|---|---|---|---|---|---|
+| 0 | 2 | push 0 | [0] | | | | 0 |
+| 1 | 1 | pop 0, altura 2 | [] | [0..0] | 1 | 2 | 2 |
+| 1 | 1 | push 1 | [1] | | | | 2 |
+| 2 | 5 | push 2 | [1, 2] | | | | 2 |
+| 3 | 6 | push 3 | [1, 2, 3] | | | | 2 |
+| 4 | 2 | pop 3, altura 6 | [1, 2] | [3..3] | 1 | 6 | 6 |
+| 4 | 2 | pop 2, altura 5 | [1] | [2..3] | 2 | 10 | 10 |
+| 4 | 2 | push 4 | [1, 4] | | | | 10 |
+| 5 | 3 | push 5 | [1, 4, 5] | | | | 10 |
+| 6 | 0 | pop 5, altura 3 | [1, 4] | [5..5] | 1 | 3 | 10 |
+| 6 | 0 | pop 4, altura 2 | [1] | [2..5] | 4 | 8 | 10 |
+| 6 | 0 | pop 1, altura 1 | [] | [0..5] | 6 | 6 | 10 |
+| 6 | 0 | push 6 | [6] | | | | 10 |
 
-2. **El momento de calcular el área (El ciclo `while`):**
-   Si la barra actual `i` es **más baja** que la barra que está en el tope de la pila (`H[stack[-1]] > current_height`), significa que la barra del tope ya no puede seguir extendiéndose hacia la derecha: su pared derecha es el índice `i`.
+El paso \(i = 4\) es el que parte la pila. Llega la altura 2.
 
-      ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
+Sale el índice 3, altura 6. Debajo quedó el índice 2. El ancho es \(4 - 2 - 1 = 1\): solo esa barra. El área es 6. A la izquierda, la altura 5 es menor que 6. A la derecha, la altura 2 es menor que 6. Es el \(L\) y el \(R\) de antes.
 
-   * Sacamos ese índice de la pila (`top_idx = stack.pop()`) y tomamos su altura (`height = H[top_idx]`).
-   * **¿Cuál es su ancho (`width`)?** 
-     * Su límite derecho es `i` (donde estamos parados ahora).
-     * Su límite izquierdo es el elemento que quedó justo debajo de él en la pila (`stack[-1]`), porque al estar ordenada de forma creciente, ese elemento es garantizadamente la primera barra más baja a su izquierda. Por tanto, el ancho es `i - stack[-1] - 1`.
+Sale después el índice 2, altura 5. Debajo quedó el índice 1, altura 1. El ancho es \(4 - 1 - 1 = 2\), el rango [2..3], alturas 5 y 6. El mínimo de ese tramo es 5, y \(5 \cdot 2 = 10\). El tope que queda tiene altura 1, que ya no es mayor que 2, y el `while` para. Entra el índice 4. El máximo queda en 10: las columnas 3 y 4 de la foto.
 
-   ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
+El centinela es la vuelta \(i = 6\), con `current_height = 0`. No es una barra del histograma. Como 0 es menor que 2, que 3 y que 1, el `while` sigue hasta vaciar la pila. El límite derecho de esas barras es 6, el índice que está justo después de la última. Salen tres áreas: 3, 8 y 6. Ninguna pasa de 10. El 8 es el tramo [2..5], alturas 5, 6, 2 y 3, mínimo 2 y ancho 4. El `push` final mete el índice 6 y el algoritmo termina.
 
-     * *Caso especial:* Si al sacar `top_idx` la pila queda completamente vacía (`not stack`), significa que no había ninguna barra más baja a su izquierda; es decir, el rectángulo pudo extenderse hasta el mismísimo inicio del histograma (índice `0`), por lo que su ancho es simplemente `i`.
-   * Calculamos `height * width` y actualizamos `max_area` si encontramos un nuevo récord. Este proceso se repite mientras la barra actual `i` siga siendo más baja que el nuevo tope de la pila.
+La página hace estos mismos `pop` y estas mismas áreas en el caso **Clásico**.
 
-3. **El truco del centinela (`i == n`):**
-   ¿Qué pasa si al terminar de recorrer todo el arreglo aún quedan barras en la pila (por ejemplo, si el histograma tenía barras en orden creciente como `[1, 2, 3, 4]`)? Esas barras nunca encontraron una pared a su derecha.
-   Para evitar escribir código repetido fuera del ciclo principal, el bucle `for` da un paso extra hasta `i = n` fingiendo que existe una barra fantasma de altura `0` (`current_height = 0`). Como `0` es menor que cualquier altura válida del histograma, este centinela fuerza a que el `while` se ejecute y vacíe toda la pila, calculando el área de las barras restantes usando `n` como su límite derecho.
+El menú **Caso** recorre, además, los arreglos de `Ideas.txt`. En cada uno la frase de arriba dice qué mirar.
 
-      ARREGLAR: Insertar aquí una imagen que visualice el ejemplo anterior
+- **Ascendente**, \([1, 2, 3, 4, 5]\). El histograma entero y la última barra valen 5. El máximo es 9, el tramo [2..4] a altura 3, y sale cuando el centinela vacía la pila.
+- **Pico**, \([1, 2, 3, 4, 5, 10]\). La columna de 10 vale 10 ella sola. El máximo es 12, y hay dos rectángulos con esa área: [3..5] a altura 4 y [2..5] a altura 3.
+- **Meseta**, \([1, 2, 2, 2]\), y **Meseta cerrada**, \([1, 2, 2, 2, 1]\). Las alturas iguales no se sacan entre sí. El máximo es 6, el tramo [1..3]. Es el empate de la demostración.
+- **Corte en 3, en 2 y en 1**: \([1, 2, 3, 4, 3]\), \([1, 2, 3, 4, 2]\) y \([1, 2, 3, 4, 1]\). La barra nueva saca solo el prefijo que la supera. En el corte en 1 hay dos rectángulos de área 6.
+- **Dos máximos**, \([8, 2, 8]\). Las dos barras de 8 valen 8. El rectángulo del medio vale 6. La página se queda con los dos.
+- **Descendente**, \([6, 5, 4, 3, 2, 1]\). Cada barra saca a la anterior y, como la pila queda vacía, el ancho es \(i\). El máximo es 12, en [0..2] y en [0..3]. La barra de 6, sola, vale 6.
 
----
+El caso **Aleatorio** usa la semilla 20261114 y, al volver a elegirlo, repite el mismo arreglo.
 
-## 3. Demostración de Correctitud
+### Correctitud
 
-La correctitud del algoritmo se demuestra mediante la caracterización del óptimo y la mantención de un **Invariante de Ciclo** sobre la pila.
+La altura de un rectángulo sobre \([l^*, r^*]\) es el mínimo del tramo, así que coincide con la altura \(h_k\) de alguna barra \(k\) de ese tramo. Las vecinas de afuera, \(l^* - 1\) y \(r^* + 1\) si existen, son estrictamente más bajas que \(h_k\). Si una fuera mayor o igual, se podría alargar el intervalo sin bajar la altura, y el área crecería.
 
- Por definición, la altura de cualquier rectángulo válido en un intervalo $[l^*, r^*]$ está acotada por el mínimo de las alturas en dicho rango, es decir, coincide exactamente con la altura $h_k$ de al menos una barra $k \in [l^*, r^*]$. Asimismo, las barras adyacentes $l^* - 1$ y $r^* + 1$ (de existir) deben tener una altura estrictamente menor que $h_k$; de lo contrario, si alguna fuese mayor o igual a $h_k$, podríamos extender el intervalo incorporándola y mantener la misma altura, obteniendo un rectángulo de mayor área y contradiciendo la optimalidad de $A(l^*, r^*)$.
+**Lema.** El rectángulo óptimo tiene por altura la de alguna barra \(k\) de su tramo, y las barras justo afuera, si existen, son estrictamente más bajas que \(h_k\).
 
-### Lema 1 (Caracterización del Rectángulo Óptimo)
-*El rectángulo óptimo $A(l^*, r^*)$ tiene como altura la altura exacta de alguna barra $k \in [l^*, r^*]$. Además, la barra $l^*-1$ (si existe) y la barra $r^*+1$ (si existe) tienen alturas estrictamente menores que $h_k$.*
+El algoritmo no mira todos los rectángulos. Mira uno por barra: el que se calcula al sacarla. El lema dice que el óptimo es uno de esos.
 
+**Invariante.** Al empezar la iteración \(i\), con \(0 \le i \le n\), la pila guarda índices \(s_0 < s_1 < \dots < s_m\), todos menores que \(i\), y
 
+$$H[s_0] \le H[s_1] \le \dots \le H[s_m].$$
 
-### Demostración del Invariante de Ciclo
-Recordemos que la pila almacena los índices del array en que se encuentra cada columna
-**Invariante:** Al inicio del ciclo exterior para cada índice $i$ ($0 \le i \le n$), los elementos almacenados en la pila `stack` $[s_0, s_1, \dots, s_m]$ cumplen:
-1. **Monotonía Estricta de Índices:** $s_0 < s_1 < \dots < s_m < i$.
-Es decir todos los índices almacenados en la pila cumplen estar almacenados en orden
+Para cada \(s_j\) de la pila, toda barra \(k\) con \(s_j < k < i\) cumple \(H[k] \ge H[s_j]\). Si alguna hubiera sido estrictamente menor, habría sacado a \(s_j\) al llegar.
 
-Arreglar: Insertar una foto que visualice lo que se quiere mostrar aquí
+Los índices son estrictos porque cada \(i\) se agrega una vez, al final, y el bucle avanza de izquierda a derecha. Las alturas no tienen por qué serlo: el `while` compara con `>`, y una altura igual no saca al tope.
 
+**Inicialización.** En \(i = 0\) la pila está vacía.
 
-2. **Monotonía Estricta de Alturas:** $H[s_0] < H[s_1] < \dots < H[s_m]$.
-las alturas asociadas a esos índices almacenados en la pila cumplen estar en orden creciente
+**Mantenimiento.** Sea \(h\) la altura actual: \(H[i]\), o 0 si \(i = n\).
 
-Arreglar: Insertar una foto que visualice lo que se quiere mostrar aquí
+Si la pila está vacía, el `while` no saca nada y se hace `push(i)`. Queda un solo índice. Si \(H[s_m] \le h\), tampoco hay extracciones: entra \(i\), que es mayor que los índices ya guardados, con altura mayor o igual que la del tope. Las alturas siguen sin decrecer. Entre el tope e \(i\) no hay otras barras, porque el tope es el índice de la vuelta anterior.
 
-3. Para cualquier índice $s_j$ extraído de la pila durante el proceso con el índice actual $i$:
-   * Su límite derecho exacto de extensión es $R_{s_j} = i - 1$ (ya que $H[i] < H[s_j]$).
-   * Su límite izquierdo exacto de extensión es $L_{s_j} = s_{j-1} + 1$ (o $0$ si la pila se vacía).
+Si \(H[s_m] > h\), el `while` saca el tope. Llamo \(t\) a ese índice y \(s\) al que queda debajo, si queda alguno. \(H[t]\) es la altura del rectángulo.
 
-duda: explicame que significa la afirmación anterior sobre los índices?? por que sus límites derechos e izquierdos exactos son esos??
+El límite derecho es \(i\). Por el invariante, toda barra entre \(t\) e \(i\) tiene altura al menos \(H[t]\), y \(h < H[t]\). Entonces \(i\) es la primera posición a la derecha de \(t\) con una barra estrictamente más baja. El rango llega hasta \(i - 1\).
 
+El límite izquierdo es el índice que queda en el tope. Las barras entre \(s\) y \(t\) ya salieron. Si una de ellas, \(u\), tuviera altura menor que \(H[t]\), el `while` no la habría sacado al entrar \(t\), porque solo saca alturas estrictamente mayores. Esa \(u\) seguiría debajo de \(t\), y el vecino izquierdo de \(t\) sería \(u\), no \(s\). Como el vecino es \(s\), toda barra entre \(s\) y \(t\) tiene altura al menos \(H[t]\). Junto con las que hay entre \(t\) e \(i\), el tramo \((s,\ i)\) tiene mínimo al menos \(H[t]\). El ancho que escribe el código es
 
-**Inicialización ($i = 0$):** La pila está vacía. El invariante se cumple de forma trivial.
+$$i - s - 1 = (i - 1) - (s + 1) + 1,$$
 
-**Mantenimiento ($i \to i+1$):**
-Si $H[i] > H[stack[-1]]$, el índice $i$ se inserta directamente, preservando la monotonía estricta de alturas e índices.
+el número de columnas de \(s + 1\) a \(i - 1\). En el paso \(i = 4\), al sacar el índice 2, \(s = 1\) y el ancho es \(4 - 1 - 1 = 2\).
 
+Si al sacar \(t\) la pila queda vacía, no hay barra pendiente a la izquierda. El ancho es \(i\): el tramo empieza en 0. Es el pop del índice 1 con el centinela, ancho 6.
 
-Si $H[i] < H[stack[-1]]$, el bucle `while` extrae $top\_idx = s_m$. Como $H[i] < H[s_m]$, la barra $i$ es la primera a la derecha que acota a $s_m$. Por la monotonía de la pila, la barra inmediatamente anterior en la pila $s_{m-1}$ es la primera a la izquierda estrictamente menor que $H[s_m]$. Por ende, el ancho máximo soportado a la altura $H[s_m]$ es $(i - 1) - (s_{m-1} + 1) + 1 = i - s_{m-1} - 1$. El algoritmo calcula la máxima área posible para la barra $s_m$. El bucle continúa hasta restaurar la propiedad $H[stack[-1]] < H[i]$, manteniendo el invariante.
+\(H[s] \le H[t]\), porque las alturas de la pila no decrecen.
 
-Duda: Expl'icame esto con mas detalles por que se cumple lo anterior?? quien es H[stack[-1]]$??  quien es $top\_idx = s_m$.??
-porque omo $H[i] < H[s_m]$ y por que esto trae como consecuencia la barra $i$ es la primera a la derecha que acota a $s_m$.
-por que Por la monotonía de la pila, la barra inmediatamente anterior en la pila $s_{m-1}$ es la primera a la izquierda estrictamente menor que $H[s_m]$.??
-por que el ancho máximo soportado a la altura $H[s_m]$ es $(i - 1) - (s_{m-1} + 1) + 1 = i - s_{m-1} - 1$.??
-por que El algoritmo calcula la máxima área posible para la barra $s_m$.?? 
-por que El bucle continúa hasta restaurar la propiedad $H[stack[-1]] < H[i]$, manteniendo el invariante.??
+- Si \(H[s] < H[t]\), \(s\) es la primera barra estrictamente menor a la izquierda de \(t\). El ancho de este pop es el tramo máximo de altura \(H[t]\).
+- Si \(H[s] = H[t]\), las dos barras tienen la misma altura y el rectángulo de este pop se detiene en \(s\). La barra igual de la izquierda sigue en la pila. Cuando ella salga, su ancho incluye a \(t\).
 
-**Finalización ($i = n$):** El valor centinela $current\_height = 0$ fuerza la extracción de todos los elementos restantes en la pila. Se evalúan todas las barras $k \in \{1, \dots, n\}$ como candidatos a altura del rectángulo máximo local. Como el espacio de búsqueda se reduce exhaustiva e innecesariamente solo a las barras que delimitan máximos locales, el máximo global $A^*$ queda calculado correctamente. $\blacksquare$
+El `while` sigue mientras el tope sea estrictamente más alto que \(h\). Al parar, el tope que queda tiene altura menor o igual que \(h\), o la pila está vacía. El `push(i)` deja otra vez las alturas no decrecientes.
 
-explicame lo anterior, quien es el valor centinela?? por que El valor centinela $current\_height = 0$ fuerza la extracción de todos los elementos restantes en la pila.?? 
-por que Se evalúan todas las barras $k \in \{1, \dots, n\}$ como candidatos a altura del rectángulo máximo local.??
-por que Como el espacio de búsqueda se reduce exhaustiva e innecesariamente solo a las barras que delimitan máximos locales, el máximo global $A^*$ queda calculado correctamente.??
----
+**El empate.** \(H = [1, 2, 2, 2]\) no aparece en el histograma de arriba. Las tres alturas 2 no se sacan entre sí: `2 > 2` es falso. La pila llega al centinela como \([0, 1, 2, 3]\).
 
-## 4. Análisis de Complejidad Amortizada (Conferencia 4)
+| i | altura | acción | pila después | rango | ancho | área | máximo |
+|---|---|---|---|---|---|---|---|
+| 0 | 1 | push 0 | [0] | | | | 0 |
+| 1 | 2 | push 1 | [0, 1] | | | | 0 |
+| 2 | 2 | push 2 | [0, 1, 2] | | | | 0 |
+| 3 | 2 | push 3 | [0, 1, 2, 3] | | | | 0 |
+| 4 | 0 | pop 3, altura 2 | [0, 1, 2] | [3..3] | 1 | 2 | 2 |
+| 4 | 0 | pop 2, altura 2 | [0, 1] | [2..3] | 2 | 4 | 4 |
+| 4 | 0 | pop 1, altura 2 | [0] | [1..3] | 3 | 6 | 6 |
+| 4 | 0 | pop 0, altura 1 | [] | [0..3] | 4 | 4 | 6 |
+| 4 | 0 | push 4 | [4] | | | | 6 |
 
-Formalizaremos el análisis del tiempo de ejecución utilizando los métodos de **Contabilidad** y de la **Función de Potencial**.
+Al sacar el índice 3, debajo está el 2 y las dos alturas valen 2. El ancho es 1. Al sacar el índice 1, debajo está el 0, de altura 1, que sí es menor. El ancho es 3, el rango [1..3], área 6. Ese es el máximo: la meseta de los tres 2. El área 4 del índice 0 es todo el histograma a altura 1.
 
-### 4.1 Método de Contabilidad (Banquero)
+**Finalización.** En \(i = n\) la altura actual es 0. Con alturas positivas, toda barra que siga en la pila cumple \(H[s_j] > 0\), y el `while` la saca. Cada índice de \(0\) a \(n - 1\) entró una vez y sale una vez. El área guardada en ese pop es un rectángulo válido de altura igual a esa barra.
 
-Asignamos un costo real $\mathcal{O}(1)$ a cada operación elemental del procesador en el modelo RAM.
+El lema dice que el óptimo usa la altura de alguna de sus barras, con vecinas de afuera estrictamente más bajas. Si varias barras del tramo tienen esa altura mínima, la de más a la izquierda es la que, al salir, tiene debajo una barra estrictamente más baja. Su ancho cubre el tramo del lema. El máximo de las áreas calculadas es \(A^*\).
 
-* **Costo Real de las Operaciones:**
-  * `PUSH`: $1$ unidad de costo real.
-  * `POP`: $1$ unidad de costo real.
-  * Cálculo de área y comparación: $1$ unidad de costo real.
+## Costo amortizado
 
-* **Esquema de Tarifas Amortizadas:**
-  Cobramos una tarifa amortizada de $\hat{c}_i = 3$ créditos a cada elemento $i$ cuando se realiza su operación `PUSH` en la pila:
-  * $1$ crédito paga la operación actual de `PUSH`.
-  * $2$ créditos se guardan como **depósito en el elemento** depositado en la pila.
+El \(O(n)\) de contar pushes y pops se escribe con los dos métodos de la conferencia 4. El modelo es el RAM: un push, un pop y el cálculo del área cuestan tiempo constante cada uno.
 
-* **Justificación:**
-  Cuando un elemento $k$ es extraído mediante `POP` dentro del bucle `while`:
-  * Usamos $1$ crédito del depósito acumulado para pagar el costo real de la operación `POP`.
-  * Usamos $1$ crédito del depósito acumulado para pagar los cálculos de área y actualización de `max_area`.
+### Contabilidad
 
-Dado que cada elemento es insertado en la pila exactamente **una vez** y extraído de la pila a lo sumo **una vez**, el crédito acumulado en el sistema nunca es negativo ($\sum \hat{c}_i \ge \sum c_i$).
+El costo real es 1 por `push`, 1 por `pop` y 1 por calcular el área y actualizar `max_area`.
 
-Por tanto, el costo total amortizado para $n$ elementos es:
-$$T_{total}(n) \le \sum_{i=0}^{n} \hat{c}_i = \sum_{i=0}^{n} 3 = 3(n + 1) = \mathcal{O}(n)$$
+A cada índice se le cobran 3 créditos en su `push`:
 
----
+- 1 paga el `push`;
+- 2 quedan depositados en ese índice.
 
-### 4.2 Método de la Función de Potencial
+Al hacer `pop`, 1 crédito del depósito paga la extracción y el otro paga el cálculo del área. Cada índice entra una vez y sale a lo sumo una vez, así que el depósito no se vuelve negativo: la suma de los créditos es al menos el costo real.
 
-Definimos el estado de la estructura de datos en el paso $i$ como $D_i$ (el estado de la pila después de procesar el elemento $i$).
+El bucle hace un `push` por cada \(i\) de 0 a \(n\), centinela incluido:
 
-Definimos la **Función de Potencial** $\Phi: D \to \mathbb{R}_{\ge 0}$ como:
-$$\Phi(D_i) = c \cdot |stack_i|$$
-donde $|stack_i|$ es el número de elementos en la pila en el estado $i$, y $c > 0$ es una constante de costo operacional.
+$$T(n) \le \sum_{i=0}^{n} 3 = 3(n + 1) = O(n).$$
 
-* **Propiedades de la Función de Potencial:**
-  1. Estado inicial ($i = 0$): $\Phi(D_0) = \Phi(\emptyset) = 0$.
-  2. Para todo estado $i > 0$: $|stack_i| \ge 0 \implies \Phi(D_i) \ge \Phi(D_0) = 0$.
+### Potencial
 
-* **Análisis del Costo Amortizado en la Iteración $i$:**
-  Sea $k_i \ge 0$ la cantidad de operaciones `POP` ejecutadas en el bucle `while` durante la iteración $i$.
+Después de procesar el índice \(i\), sea \(D_i\) el estado de la pila y
 
-  * **Costo Real ($c_i$):**
-    $$c_i = \mathcal{O}(1) \cdot (1 + k_i)$$
-    (1 push más $k_i$ pops con sus respectivos cálculos).
+$$\Phi(D_i) = c \cdot |\mathrm{stack}_i|,$$
 
-  * **Cambio de Potencial ($\Delta \Phi_i$):**
-    El tamaño de la pila cambia según: $|stack_i| = |stack_{i-1}| + 1 - k_i$.
-    $$\Delta \Phi_i = \Phi(D_i) - \Phi(D_{i-1}) = c \cdot (|stack_i| - |stack_{i-1}|) = c \cdot (1 - k_i)$$
+con \(c > 0\) constante. Al empezar, la pila está vacía y \(\Phi = 0\). En cualquier estado posterior el tamaño es al menos 0, así que \(\Phi \ge 0\).
 
-  * **Costo Amortizado ($\hat{c}_i$):**
-    $$\hat{c}_i = c_i + \Delta \Phi_i = \mathcal{O}(1) + \mathcal{O}(1) \cdot k_i + c - c \cdot k_i$$
+En la iteración \(i\) hay un `push` y \(k_i \ge 0\) extracciones. El costo real es
 
-    Ajustando la constante $c$ del potencial para igualar el costo de procesamiento por `POP`:
-    $$\hat{c}_i = \mathcal{O}(1) + c = \mathcal{O}(1)$$
+$$c_i = a(1 + k_i),$$
 
-* **Costo Total Acumulado:**
-  $$\sum_{i=1}^{n+1} c_i = \sum_{i=1}^{n+1} \hat{c}_i - (\Phi(D_{n+1}) - \Phi(D_0))$$
-  Dado que $\Phi(D_{n+1}) \ge 0$ y $\Phi(D_0) = 0$:
-  $$\sum_{i=1}^{n+1} c_i \le \sum_{i=1}^{n+1} \hat{c}_i = \sum_{i=1}^{n+1} \mathcal{O}(1) = \mathcal{O}(n)$$
+donde \(a\) es el costo constante de un push o de un pop con su cálculo de área. El tamaño pasa de \(|\mathrm{stack}|\) a \(|\mathrm{stack}| + 1 - k_i\), y
 
-**Complejidad de Memoria:** La pila almacena a lo sumo $n+1$ índices, ocupando un espacio espacial estricto de $\mathcal{O}(n)$ palabras de memoria.
+$$\Delta\Phi_i = c(1 - k_i).$$
 
----
+El costo amortizado es
 
-## 5. Cota Mínima Algorítmica ($\Omega(n)$)
+$$\hat c_i = a + a k_i + c - c k_i.$$
 
-Demostramos que cualquier algoritmo exacto que resuelva el problema del Área Máxima en un Histograma requiere un tiempo de $\Omega(n)$ en el peor caso.
+Con \(c = a\) los términos en \(k_i\) se cancelan y \(\hat c_i = 2a\), constante.
 
-### Demostración por Argumento de Información / Adversario
+Hay \(n + 1\) iteraciones, de \(i = 0\) a \(i = n\). Como \(\Phi\) empieza en 0 y termina en un valor al menos 0,
 
-**Teorema:** *Todo algoritmo $A$ capaz de determinar el área máxima de un histograma de tamaño $n$ en el modelo de acceso aleatorio o comparaciones debe inspeccionar al menos $n$ elementos.*
+$$\sum c_i = \sum \hat c_i - (\Phi_{\mathrm{final}} - \Phi_0) \le \sum \hat c_i = O(n).$$
 
-**Prueba:**
-Supongamos por contradicción que existe un algoritmo $A$ que reporta la solución correcta $A^*$ inspeccionando únicamente $k < n$ barras del histograma, omitiendo la inspección de la barra en la posición $j \in \{1, \dots, n\}$.
+La pila guarda a lo sumo \(n + 1\) índices: \(O(n)\) palabras.
 
-Sea una instancia $H_1$ donde todas las barras conocidas inspeccionadas tienen altura $1$. Como el algoritmo no inspecciona la barra $j$, asume un valor por defecto o concluye el área máxima basándose solo en los $k$ elementos. Si $H_1 = [1, 1, \dots, 1]$, el área máxima real es $n \cdot 1 = n$.
+## Cota mínima, \(\Omega(n)\)
 
-Un Adversario construye una segunda instancia $H_2$ idéntica a $H_1$ en todas las $k$ posiciones inspeccionadas por $A$, pero asigna a la barra no inspeccionada $j$ el valor:
-$$h_j = M \quad \text{donde } M \gg n$$
+Cualquier algoritmo correcto tiene que leer las \(n\) barras.
 
-* En la instancia $H_1$, la respuesta correcta es $A^*(H_1) = n$.
-* En la instancia $H_2$, el rectángulo formado por la barra $j$ individual tiene un área $A(j, j) = 1 \cdot M = M > n$. Por lo tanto, $A^*(H_2) \ge M$.
+Supongamos que un algoritmo \(A\) responde sin mirar la barra \(j\), y que mira las otras \(k < n\). Sobre el histograma de todas las alturas iguales a 1, el área es \(n\). Un adversario deja esas \(k\) barras como \(A\) las vio y pone en \(j\) una altura \(M > n\). El rectángulo de esa sola barra ya tiene área \(M\).
 
-Dado que el algoritmo $A$ no examinó el índice $j$, ejecuta exactamente las mismas operaciones y comparaciones para $H_1$ y $H_2$, por lo que debe responder la misma salida $A_{out}$ para ambos problemas.
+\(A\) ejecutó las mismas lecturas en los dos histogramas, así que escribe la misma salida. Si escribe \(n\), falla en el segundo. Si escribe un número al menos \(M\), falla en el primero. Tiene que haber leído las \(n\) posiciones.
 
-* Si $A_{out} = n$, el algoritmo falla en $H_2$.
-* Si $A_{out} \ge M$, el algoritmo falla en $H_1$.
+$$T(n) = \Omega(n).$$
 
-Por contradicción, ningún algoritmo puede ser correcto sin examinar al menos los $n$ elementos del arreglo.
+## Conclusión
 
-$$\implies T(n) = \Omega(n)$$
+La pila hace \(O(n)\) operaciones, por la contabilidad y por el potencial. Cualquier algoritmo correcto hace \(\Omega(n)\), porque tiene que leer las \(n\) barras. Las dos cotas coinciden:
 
----
+$$T(n) = \Theta(n).$$
 
-## 6. Conclusión de Optimalidad
-
-1. El algoritmo de la pila monótona tiene una complejidad temporal superior acotada por $\mathcal{O}(n)$ demostrada mediante análisis amortizado (Potencial y Contabilidad).
-2. La cota mínima absoluta para el problema es $\Omega(n)$.
-
-Al coincidir asintóticamente la cota superior del algoritmo con la cota inferior del problema:
-$$\mathcal{O}(n) = \Omega(n) \implies T(n) = \Theta(n)$$
-
-Se demuestra que el algoritmo basado en pilas monótonas es **asintóticamente óptimo**.
+En el modelo de estas cotas el algoritmo es óptimo.

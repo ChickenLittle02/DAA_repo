@@ -1,8 +1,9 @@
 """Acceso secuencial 1..n sobre camino(n), hasta n = 10^5.
 
-Mide las rotaciones reales, la cota del lema de acceso n(3 log2 n + 1),
-el promedio por acceso y el potencial antes y después de la ronda.
-Grafica la razón cota/medido contra log2 n y ajusta una recta.
+Mide las rotaciones reales y la cota del lema de acceso n(3 log2 n + 1).
+La tabla lleva el costo por acceso medido y el del lema (cota / n),
+la razón cota/medido y log2 n.
+Grafica esas dos series de costo por acceso contra n, y la razón contra log2 n.
 """
 
 import math
@@ -102,26 +103,6 @@ class SplayTree:
                 curr = curr.right
 
 
-def potencial(root):
-    """Φ = Σ log2 s(v), en un recorrido postorden iterativo."""
-    total = 0.0
-    sizes = {}
-    stack = [(root, False)]
-    while stack:
-        node, visitado = stack.pop()
-        if node is None:
-            continue
-        if not visitado:
-            stack.append((node, True))
-            stack.append((node.right, False))
-            stack.append((node.left, False))
-        else:
-            sz = 1 + sizes.get(node.left, 0) + sizes.get(node.right, 0)
-            sizes[node] = sz
-            total += math.log2(sz)
-    return total
-
-
 def es_camino(root, n):
     """True si el árbol es otra vez el camino izquierdo n, n-1, ..., 1."""
     node = root
@@ -137,26 +118,24 @@ def es_camino(root, n):
 def medir(n):
     tree = SplayTree()
     tree.build_camino(n)
-    phi_inicial = potencial(tree.root)
 
     for k in range(1, n + 1):
         tree.access(k)
 
     medido = tree.rotations
-    phi_final = potencial(tree.root)
     log_n = math.log2(n)
     # Suma de las cotas por acceso del lema: cada una es ≤ 3 log2 n + 1.
     cota = n * (3 * log_n + 1)
+    if not es_camino(tree.root, n):
+        raise RuntimeError(f"n={n}: la ronda no devolvió camino(n)")
     return {
         "n": n,
         "log_n": log_n,
         "medido": medido,
         "por_acceso": medido / n,
         "cota": cota,
+        "por_acceso_lema": cota / n,
         "razon": cota / medido,
-        "phi_inicial": phi_inicial,
-        "phi_final": phi_final,
-        "vuelve_a_camino": es_camino(tree.root, n),
     }
 
 
@@ -165,8 +144,8 @@ def main():
 
     filas = []
     cabecera = (
-        f"{'n':>8} | {'log2 n':>8} | {'medido':>10} | {'por acceso':>10} | "
-        f"{'cota':>12} | {'razón':>8} | {'Φ inicial':>12} | {'Φ final':>12} | camino"
+        f"{'n':>8} | {'medido':>10} | {'por acceso':>10} | {'cota':>12} | "
+        f"{'lema/n':>10} | {'razón':>8} | {'log2 n':>8}"
     )
     print(cabecera)
     print("-" * len(cabecera))
@@ -175,11 +154,48 @@ def main():
         fila = medir(n)
         filas.append(fila)
         print(
-            f"{fila['n']:8d} | {fila['log_n']:8.2f} | {fila['medido']:10d} | "
-            f"{fila['por_acceso']:10.3f} | {fila['cota']:12.1f} | {fila['razon']:8.2f} | "
-            f"{fila['phi_inicial']:12.1f} | {fila['phi_final']:12.1f} | "
-            f"{'sí' if fila['vuelve_a_camino'] else 'no'}"
+            f"{fila['n']:8d} | {fila['medido']:10d} | "
+            f"{fila['por_acceso']:10.2f} | {fila['cota']:12.1f} | "
+            f"{fila['por_acceso_lema']:10.2f} | {fila['razon']:8.2f} | "
+            f"{fila['log_n']:8.2f}"
         )
+
+    # Costo por acceso medido (azul) y cota del lema por acceso (verde).
+    # El eje horizontal son los mismos n de la tabla.
+    ns_arr = np.array([f["n"] for f in filas], dtype=float)
+    real = np.array([f["por_acceso"] for f in filas])
+    lema = np.array([f["por_acceso_lema"] for f in filas])
+    etiquetas = [f"{int(n):,}".replace(",", " ") for n in ns_arr]
+
+    plt.figure(figsize=(11, 6.5))
+    plt.plot(
+        ns_arr,
+        real,
+        "o-",
+        color="#1f77b4",
+        markersize=7,
+        linewidth=1.8,
+        label="Por acceso (medido)",
+    )
+    plt.plot(
+        ns_arr,
+        lema,
+        "o-",
+        color="#2ca02c",
+        markersize=7,
+        linewidth=1.8,
+        label="Por acceso según el lema",
+    )
+    plt.xscale("log")
+    plt.xticks(ns_arr, etiquetas, rotation=45, ha="right")
+    plt.title("Costo por acceso: medido y cota del lema", fontsize=13, pad=12)
+    plt.xlabel("n", fontsize=11)
+    plt.ylabel("Rotaciones por acceso", fontsize=11)
+    plt.grid(True, linestyle=":", alpha=0.7, which="both")
+    plt.legend(fontsize=10, loc="upper left")
+    plt.tight_layout()
+    plt.savefig("por_acceso_real_vs_lema.png", dpi=300)
+    plt.close()
 
     # La razón contra log2 n. Si lo que sobra es un factor logarítmico,
     # estos puntos caen sobre una recta de pendiente distinta de cero.

@@ -6,8 +6,6 @@
 
 La mochila entera se resuelve con programación dinámica en **O(nW)**, donde W es la capacidad. Mide el tamaño de la entrada en bits, como en la sección 8 de la conferencia 1. ¿Es polinomial ese algoritmo? ¿En qué se parece a la primalidad por división?
 
-El PDF deja la cota en blanco. La leo como **O(nW)**, que es la tabla de \(n+1\) por \(W+1\) de Estructuras de Datos.
-
 ## Solución
 
 Hay \(n\) objetos. Cada uno trae dos números distintos: el peso \(w_i\), que es lo que ocupa, y el valor \(v_i\), que es lo que se quiere sumar. La capacidad \(W\) es el peso máximo que cabe. Se pide el mayor valor de un subconjunto cuyo peso no pase de \(W\).

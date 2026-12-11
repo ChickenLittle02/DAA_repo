@@ -36,4 +36,3 @@ otra duda, el algoritmo pasa por todos los posibles rectángulos?? si no lo hace
 
 
 hacer una visualizaci'on que reciba el array, muestre el array debajo con la gráfica arriba y permita ir iterando el algoritmo, tenga un puntero debajo del array donde se vaya mostrando la posición actual por la que va, muestre adicionalmente la cola donde se van guardando las alturas, y muestre el recorrido de máximas alturas que se vaya procesando, muestre las barras del histograma unas al lado de las otras, sin espacios intermedios, en cada iteración muestre también cuál es el límite de altura mínima guardado con el que se van comparando las extracciones de la pila, y esa fila con posición mínima se muestre en el histograma con un color distinto al resto de las filas
-
