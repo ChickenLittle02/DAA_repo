@@ -12,9 +12,30 @@ Solución:
  El árbol inicial es `camino(n)`: raíz n, y cada clave k es el hijo izquierdo de k + 1. La clave k está a profundidad n − k. Se accede a 1, 2, …, n en ese orden, haciendo splay de cada una. Costo real cᵢ = número de rotaciones del i-ésimo splay.
 ![Camino(n)](camino_n.jpeg)
 
+### El caso de diez nodos
 
+`visualizador_splay_tree.html` abre en `camino(10)`. La clave \(k\) está a profundidad \(10 - k\), así que la 1 está a profundidad 9. Cada fila es un acceso. La profundidad es la que tiene la clave justo antes de su splay. En este camino cada splay hace tantas rotaciones como esa profundidad: un zig-zig sube dos niveles con dos rotaciones, y el zig final sube uno con una. El acceso 1 es cuatro zig-zig y un zig, o sea 9 rotaciones, y deja el 1 en la raíz.
 
+| acceso | profundidad | rotaciones | acumulado |
+|---|---|---|---|
+| 1 | 9 | 9 | 9 |
+| 2 | 5 | 5 | 14 |
+| 3 | 3 | 3 | 17 |
+| 4 | 1 | 1 | 18 |
+| 5 | 3 | 3 | 21 |
+| 6 | 1 | 1 | 22 |
+| 7 | 2 | 2 | 24 |
+| 8 | 1 | 1 | 25 |
+| 9 | 2 | 2 | 27 |
+| 10 | 1 | 1 | 28 |
 
+El 2 queda a profundidad 5 después del primer splay, y su acceso cuesta 5. A partir del 3 la clave siguiente está a profundidad 1, 2 o 3. Los diez accesos suman 28 rotaciones. Al terminar, el árbol vuelve a ser un camino: raíz 10, y cada clave es el hijo izquierdo de la siguiente.
+
+La cota del lema para estos diez accesos, la del recuadro de la página, es
+
+$$10\,(3\log_2 10 + 1) = 109.7.$$
+
+El techo vale \(109.7 / 28 = 3.9\) veces el trabajo. Al acabar la secuencia la página marca 28 rotaciones y 109.7 en la cota. El caso general es esta misma cuenta, ya sin fijar el 10: el primer acceso cuesta \(n - 1\), y la suma de las cotas por acceso es \(n(3\log_2 n + 1)\).
 
 Recordemos que para cada nodo $x$ del árbol:
 
@@ -150,6 +171,8 @@ El teorema de acceso secuencial dice que el \(O(n)\) vale desde cualquier árbol
 - `camino(n)`, el caso de la sección anterior;
 - un BST perfectamente balanceado, con la mediana como raíz en cada subárbol;
 - 200 BST aleatorios por cada n, cada uno construido insertando las claves en un orden al azar.
+
+Los 200 árboles de cada \(n\) no cambian de una corrida a otra. `diverses_splay_200.py` construye la prueba \(i\) con `random.seed(50000 + i)`. Volver a ejecutar el script devuelve la misma media. El camino no sortea.
 
 `Max Op Rot` es el máximo de rotaciones de un solo acceso. En los aleatorios es el máximo visto entre las 200 pruebas; las rotaciones y el promedio son la media de esas 200.
 

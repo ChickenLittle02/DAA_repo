@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una hora, mil veces más rápida</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  button, input[type="range"] { font: inherit; }
+  button {
+    background: #fff;
+    border: 1px solid #d6d3d1;
+    border-radius: 999px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  button.activo { background: #1c1917; color: #fff; border-color: #1c1917; }
+  label.k { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+  input[type="range"] { flex: 1; }
+  .tarjetas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr; } }
+  article {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e7e5e4;
+  }
+  article h2 { margin: 0 0 8px; font-size: 1.05rem; }
+  .n2 h2 { color: #2563eb; }
+  .log h2 { color: #c2410c; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; }
+  .factor { font-size: 1.8rem; margin: 4px 0; }
+  canvas {
+    width: 100%;
+    height: 320px;
+    margin-top: 14px;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e7e5e4;
+  }
+  .nota { color: #44403c; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Una hora, mil veces más rápida</h1>
+  <p class="lede">La máquina de la sección 7 hace 10⁹ operaciones por segundo. El mayor n es el de <code>hora.py</code>: el mismo presupuesto y la misma búsqueda.</p>
+  <div class="controles">
+    <button type="button" id="btnHora" class="activo">Una hora</button>
+    <button type="button" id="btnCien">100 operaciones</button>
+    <label class="k">k = <span id="kValor" class="num">1000</span>
+      <input id="k" type="range" min="1" max="1000" value="1000">
+    </label>
+  </div>
+  <div class="tarjetas">
+    <article class="n2">
+      <h2>n²</h2>
+      <div>máquina lenta: <span id="n2Lento" class="num"></span></div>
+      <div>máquina k veces más rápida: <span id="n2Rapido" class="num"></span></div>
+      <div class="factor num" id="n2Factor"></div>
+    </article>
+    <article class="log">
+      <h2>n log₂ n</h2>
+      <div>máquina lenta: <span id="logLento" class="num"></span></div>
+      <div>máquina k veces más rápida: <span id="logRapido" class="num"></span></div>
+      <div class="factor num" id="logFactor"></div>
+    </article>
+  </div>
+  <canvas id="grafica" width="840" height="320"></canvas>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const HORA = 3600 * 10 ** 9;
+
+function mayorN(costo, presupuesto) {
+  let alto = 2;
+  while (costo(alto) <= presupuesto) alto *= 2;
+  let bajo = alto / 2;
+  while (bajo + 1 < alto) {
+    const medio = Math.floor((bajo + alto) / 2);
+    if (costo(medio) <= presupuesto) bajo = medio;
+    else alto = medio;
+  }
+  return bajo;
+}
+
+const costoN2 = (n) => n * n;
+const costoLog = (n) => n * Math.log2(n);
+
+function grupo(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+const estado = { presupuesto: HORA, k: 1000 };
+
+function pintar() {
+  const k = estado.k;
+  const base = estado.presupuesto;
+  const n2a = mayorN(costoN2, base);
+  const n2b = mayorN(costoN2, base * k);
+  const la = mayorN(costoLog, base);
+  const lb = mayorN(costoLog, base * k);
+  const f2 = n2b / n2a;
+  const fl = lb / la;
+  document.getElementById("kValor").textContent = grupo(k);
+  document.getElementById("n2Lento").textContent = grupo(n2a);
+  document.getElementById("n2Rapido").textContent = grupo(n2b);
+  document.getElementById("n2Factor").textContent = "× " + f2.toFixed(2);
+  document.getElementById("logLento").textContent = grupo(la);
+  document.getElementById("logRapido").textContent = grupo(lb);
+  document.getElementById("logFactor").textContent = "× " + fl.toFixed(2);
+  const nombre = base === HORA ? "una hora" : "100 operaciones";
+  document.getElementById("frase").textContent =
+    "Con " + nombre + " y k = " + grupo(k) +
+    ", n² crece × " + f2.toFixed(2) +
+    " (√k = " + Math.sqrt(k).toFixed(2) +
+    ") y n log₂ n crece × " + fl.toFixed(2) +
+    ". El cuadrático se queda en √k. El de n log₂ n queda entre √k y k, y sube hacia k cuando el n de partida es más grande.";
+  dibujar(base, k);
+}
+
+function dibujar(base, kMarca) {
+  const canvas = document.getElementById("grafica");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const m = { l: 52, r: 16, t: 16, b: 36 };
+  const ks = [];
+  for (let i = 0; i <= 80; i++) ks.push(10 ** (3 * i / 80));
+  const n2a = mayorN(costoN2, base);
+  const la = mayorN(costoLog, base);
+  const serie = ks.map((k) => ({
+    k,
+    n2: mayorN(costoN2, base * k) / n2a,
+    log: mayorN(costoLog, base * k) / la,
+  }));
+
+  function xDe(k) {
+    const t = Math.log10(k) / 3;
+    return m.l + t * (w - m.l - m.r);
+  }
+  function yDe(v) {
+    const t = Math.log10(Math.max(v, 1)) / 3;
+    return h - m.b - t * (h - m.t - m.b);
+  }
+
+  ctx.strokeStyle = "#e7e5e4";
+  ctx.lineWidth = 1;
+  for (const tick of [1, 10, 100, 1000]) {
+    ctx.beginPath();
+    ctx.moveTo(xDe(tick), m.t);
+    ctx.lineTo(xDe(tick), h - m.b);
+    ctx.stroke();
+    ctx.fillStyle = "#78716c";
+    ctx.font = "12px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(String(tick), xDe(tick), h - 14);
+    ctx.textAlign = "right";
+    ctx.fillText(String(tick), m.l - 8, yDe(tick) + 4);
+  }
+
+  function trazo(clave, color) {
+    ctx.beginPath();
+    serie.forEach((p, i) => {
+      const x = xDe(p.k);
+      const y = yDe(p[clave]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.setLineDash([5, 4]);
+  trazo("k", "#94a3b8");
+  ctx.setLineDash([]);
+  trazo("log", "#ea580c");
+  trazo("n2", "#2563eb");
+
+  const marca = serie.reduce((a, b) => Math.abs(b.k - kMarca) < Math.abs(a.k - kMarca) ? b : a);
+  ctx.fillStyle = "#1c1917";
+  ctx.beginPath();
+  ctx.arc(xDe(kMarca), yDe(marca.log), 4, 0, Math.PI * 2);
+  ctx.arc(xDe(kMarca), yDe(marca.n2), 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+document.getElementById("k").addEventListener("input", (e) => {
+  estado.k = Number(e.target.value);
+  pintar();
+});
+document.getElementById("btnHora").addEventListener("click", () => {
+  estado.presupuesto = HORA;
+  document.getElementById("btnHora").classList.add("activo");
+  document.getElementById("btnCien").classList.remove("activo");
+  pintar();
+});
+document.getElementById("btnCien").addEventListener("click", () => {
+  estado.presupuesto = 100;
+  document.getElementById("btnCien").classList.add("activo");
+  document.getElementById("btnHora").classList.remove("activo");
+  pintar();
+});
+pintar();
+</script>
+</body>
+</html>

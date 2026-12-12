@@ -151,7 +151,7 @@
                 <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
                     <div class="text-xs text-slate-400 mb-1">Cota Teórica Lema</div>
                     <div id="theoreticalBoundDisplay" class="text-lg font-bold font-mono text-slate-300">0.0</div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">4N log₂N + N</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">N(3 log₂N + 1)</div>
                 </div>
 
                 <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
@@ -565,9 +565,9 @@
                 const avgCost = (this.engine.totalRotations / executedAccesses).toFixed(2);
                 document.getElementById('avgCostDisplay').innerText = avgCost;
 
-                // Theoretical bound: 4N log2(N) + N
+                // Cota del lema para los N accesos: N(3 log2 N + 1). La misma de la tabla.
                 const n = this.engine.N;
-                const theoBound = 4 * n * Math.log2(n) + n;
+                const theoBound = n * (3 * Math.log2(n) + 1);
                 document.getElementById('theoreticalBoundDisplay').innerText = theoBound.toFixed(1);
 
                 const ratio = this.engine.totalRotations > 0 ? (theoBound / this.engine.totalRotations).toFixed(1) : '∞';
