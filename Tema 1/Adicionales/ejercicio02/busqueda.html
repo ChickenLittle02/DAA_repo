@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Búsqueda binaria</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .controles, .pasos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pasos { margin-top: 10px; }
+  button { font: inherit; background: #fff; border: 1px solid #d6d3d1; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button.activo { background: #1c1917; color: #fff; border-color: #1c1917; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  .arreglo {
+    display: flex; gap: 8px; margin: 18px 0 8px; flex-wrap: wrap;
+  }
+  .casilla {
+    width: 64px; min-height: 72px;
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .casilla .v { font-family: ui-monospace, monospace; font-size: 1.25rem; }
+  .casilla .i { color: #78716c; font-size: 0.75rem; }
+  .casilla.viva { background: #dbeafe; border-color: #93c5fd; }
+  .casilla.medio { outline: 2px solid #ea580c; outline-offset: 2px; }
+  .casilla.fuera { opacity: 0.38; }
+  .casilla.hallada { background: #dcfce7; border-color: #86efac; outline: 2px solid #15803d; outline-offset: 2px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+  article {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 12px 14px;
+  }
+  article h2 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: #57534e; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 1.35rem; }
+  .tabla { overflow-x: auto; margin-top: 16px; background: #fff; border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.82rem; color: #57534e; font-weight: 600; }
+  .nota { color: #44403c; margin: 14px 0 0; }
+  .invariante { margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Búsqueda binaria</h1>
+  <p class="lede">El arreglo de <code>busqueda.py</code>: [2, 5, 8, 11, 14, 17, 20]. Cada paso es una fila de la tabla del texto. El intervalo vivo es [lo, hi) y Φ = hi − lo.</p>
+  <div class="controles" id="claves"></div>
+  <div class="pasos">
+    <button type="button" id="btnPaso">Comparar</button>
+    <button type="button" id="btnReinicio">Reiniciar</button>
+  </div>
+  <div class="arreglo" id="arreglo"></div>
+  <p class="invariante" id="invariante"></p>
+  <div class="tarjetas">
+    <article><h2>intervalo</h2><div class="num" id="intervalo"></div></article>
+    <article><h2>Φ, largo</h2><div class="num" id="phi"></div></article>
+    <article><h2>respuestas abiertas</h2><div class="num" id="abiertas"></div></article>
+    <article><h2>comparaciones</h2><div class="num" id="comps"></div></article>
+  </div>
+  <div class="tabla">
+  <table>
+    <thead>
+      <tr><th>vuelta</th><th>intervalo</th><th>Φ</th><th>respuestas</th><th>mid</th><th>A[mid]</th><th>qué pasa</th></tr>
+    </thead>
+    <tbody id="cuerpo"></tbody>
+  </table>
+  </div>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const A = [2, 5, 8, 11, 14, 17, 20];
+const COTA = 3;
+
+const modos = [
+  { id: "14", x: 14, roto: false, etiqueta: "Buscar 14" },
+  { id: "12", x: 12, roto: false, etiqueta: "Buscar 12" },
+  { id: "11", x: 11, roto: false, etiqueta: "Buscar 11" },
+  { id: "21", x: 21, roto: false, etiqueta: "Buscar 21" },
+  { id: "roto", x: 21, roto: true, etiqueta: "21, con lo = mid" },
+];
+
+const estado = { modo: modos[0], hecho: 0 };
+
+function trazar(x, roto) {
+  let lo = 0;
+  let hi = A.length;
+  const pasos = [];
+  for (let guard = 0; guard < 8 && lo < hi; guard++) {
+    const mid = Math.floor((lo + hi) / 2);
+    const phi = hi - lo;
+    const valor = A[mid];
+    let cual, lo2, hi2;
+    if (valor === x) {
+      cual = "igual";
+      lo2 = lo;
+      hi2 = hi;
+    } else if (valor < x) {
+      cual = "menor";
+      lo2 = roto ? mid : mid + 1;
+      hi2 = hi;
+    } else {
+      cual = "mayor";
+      lo2 = lo;
+      hi2 = mid;
+    }
+    const phi2 = cual === "igual" ? phi : hi2 - lo2;
+    const atasco = cual !== "igual" && phi2 >= phi;
+    pasos.push({ lo, hi, phi, abiertas: phi + 1, mid, valor, cual, lo2, hi2, phi2, atasco });
+    if (cual === "igual" || atasco) break;
+    lo = lo2;
+    hi = hi2;
+  }
+  return pasos;
+}
+
+function intervalo(lo, hi) {
+  return "[" + lo + ", " + hi + ")";
+}
+
+function quePasa(p, x) {
+  if (p.cual === "igual") return p.valor + " = " + x + ", devuelve " + p.mid;
+  if (p.atasco) return p.valor + " < " + x + ", lo se queda en " + p.lo2 + " y Φ sigue en " + p.phi;
+  const signo = p.cual === "menor" ? "<" : ">";
+  return p.valor + " " + signo + " " + x + ", queda " + intervalo(p.lo2, p.hi2);
+}
+
+function vivosDe(pasos, hecho) {
+  if (hecho === 0) return { lo: 0, hi: A.length, mid: null, hallado: null };
+  const p = pasos[hecho - 1];
+  if (p.cual === "igual") return { lo: p.lo, hi: p.hi, mid: p.mid, hallado: p.mid };
+  return { lo: p.lo2, hi: p.hi2, mid: p.mid, hallado: null };
+}
+
+function pintar() {
+  const modo = estado.modo;
+  const pasos = trazar(modo.x, modo.roto);
+  const hecho = estado.hecho;
+  const vivos = vivosDe(pasos, hecho);
+  const arreglo = document.getElementById("arreglo");
+  arreglo.replaceChildren();
+  A.forEach((valor, i) => {
+    const celda = document.createElement("div");
+    celda.className = "casilla";
+    const dentro = i >= vivos.lo && i < vivos.hi;
+    if (vivos.hallado === i) celda.classList.add("hallada");
+    else if (dentro) celda.classList.add("viva");
+    else celda.classList.add("fuera");
+    if (vivos.mid === i && vivos.hallado !== i) celda.classList.add("medio");
+    const v = document.createElement("div");
+    v.className = "v";
+    v.textContent = String(valor);
+    const ind = document.createElement("div");
+    ind.className = "i";
+    ind.textContent = String(i);
+    celda.append(v, ind);
+    arreglo.append(celda);
+  });
+
+  let lo, hi, phi, abiertas;
+  if (hecho === 0) {
+    lo = 0; hi = A.length; phi = A.length; abiertas = A.length + 1;
+  } else {
+    const p = pasos[hecho - 1];
+    if (p.cual === "igual") {
+      lo = p.lo; hi = p.hi; phi = p.phi; abiertas = 1;
+    } else {
+      lo = p.lo2; hi = p.hi2; phi = p.phi2; abiertas = phi + 1;
+    }
+  }
+  document.getElementById("intervalo").textContent = intervalo(lo, hi);
+  document.getElementById("phi").textContent = String(phi);
+  document.getElementById("abiertas").textContent = String(abiertas);
+  document.getElementById("comps").textContent = String(hecho);
+
+  const inv = document.getElementById("invariante");
+  if (hecho > 0 && pasos[hecho - 1].cual === "igual") {
+    inv.textContent = modo.x + " está en el índice " + pasos[hecho - 1].mid + ".";
+  } else if (phi === 0) {
+    inv.textContent = "El intervalo está vacío. " + modo.x + " no está en el arreglo.";
+  } else {
+    inv.textContent = "Si " + modo.x + " está en el arreglo, su índice está en " + intervalo(lo, hi) + ".";
+  }
+
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.replaceChildren();
+  for (let i = 0; i < hecho; i++) {
+    const p = pasos[i];
+    const fila = document.createElement("tr");
+    [i + 1, intervalo(p.lo, p.hi), p.phi, p.abiertas, p.mid, p.valor, quePasa(p, modo.x)]
+      .forEach((texto) => {
+        const td = document.createElement("td");
+        td.textContent = String(texto);
+        fila.append(td);
+      });
+    cuerpo.append(fila);
+  }
+
+  const ultimo = hecho > 0 ? pasos[hecho - 1] : null;
+  const termino = ultimo && (ultimo.cual === "igual" || ultimo.atasco || (ultimo.cual !== "igual" && ultimo.phi2 === 0));
+  document.getElementById("btnPaso").disabled = Boolean(termino);
+  const frase = document.getElementById("frase");
+  if (!ultimo) {
+    frase.textContent = "Todavía no hay comparaciones. Φ empieza en 7, y las respuestas abiertas son 8.";
+  } else if (ultimo.atasco) {
+    frase.textContent = "Φ se quedó en 1. Con lo = mid esta búsqueda no termina. La corrida correcta de 21 hace 7 → 3 → 1 → 0 y devuelve −1 en 3 comparaciones.";
+  } else if (ultimo.cual === "igual") {
+    const veces = hecho === 1 ? "Fue 1 comparación" : "Fueron " + hecho + " comparaciones";
+    frase.textContent = "Devuelve " + ultimo.mid + ". " + veces + ", y ⌈log₂(7+1)⌉ = " + COTA + ".";
+  } else if (ultimo.phi2 === 0) {
+    frase.textContent = "Φ = 0 y devuelve −1. Fueron " + hecho + " comparaciones, y ⌈log₂(7+1)⌉ = " + COTA + ".";
+  } else if (ultimo.phi2 === Math.floor(ultimo.phi / 2)) {
+    frase.textContent = "Φ pasó de " + ultimo.phi + " a " + ultimo.phi2 + ", que es ⌊" + ultimo.phi + "/2⌋.";
+  } else {
+    frase.textContent = "Φ pasó de " + ultimo.phi + " a " + ultimo.phi2 + ".";
+  }
+}
+
+function elegir(modo) {
+  estado.modo = modo;
+  estado.hecho = 0;
+  document.querySelectorAll("#claves button").forEach((b) => {
+    b.classList.toggle("activo", b.dataset.id === modo.id);
+  });
+  pintar();
+}
+
+const claves = document.getElementById("claves");
+modos.forEach((modo) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = modo.id;
+  b.textContent = modo.etiqueta;
+  b.addEventListener("click", () => elegir(modo));
+  claves.append(b);
+});
+
+document.getElementById("btnPaso").addEventListener("click", () => {
+  const pasos = trazar(estado.modo.x, estado.modo.roto);
+  if (estado.hecho < pasos.length) {
+    estado.hecho += 1;
+    pintar();
+  }
+});
+document.getElementById("btnReinicio").addEventListener("click", () => elegir(estado.modo));
+elegir(modos[0]);
+</script>
+</body>
+</html>
