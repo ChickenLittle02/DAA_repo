@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matriz ordenada por filas y por columnas</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .controles, .pasos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pasos { margin-top: 10px; }
+  button { font: inherit; background: #fff; border: 1px solid #d6d3d1; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button.activo { background: #1c1917; color: #fff; border-color: #1c1917; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  .rejilla {
+    display: grid;
+    grid-template-columns: 36px repeat(4, 76px);
+    gap: 8px;
+    margin-top: 18px;
+    justify-content: start;
+  }
+  .eje { color: #78716c; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; }
+  .casilla {
+    height: 72px;
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .casilla .v { font-family: ui-monospace, monospace; font-size: 1.25rem; }
+  .casilla .i { color: #78716c; font-size: 0.75rem; }
+  .casilla.viva { background: #dbeafe; border-color: #93c5fd; }
+  .casilla.actual { outline: 2px solid #ea580c; outline-offset: 2px; }
+  .casilla.fuera { opacity: 0.38; }
+  .casilla.hallada { background: #dcfce7; border-color: #86efac; outline: 2px solid #15803d; outline-offset: 2px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+  article {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 12px 14px;
+  }
+  article h2 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: #57534e; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 1.15rem; }
+  .tabla { overflow-x: auto; margin-top: 16px; background: #fff; border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.82rem; color: #57534e; font-weight: 600; }
+  .invariante, .nota { color: #44403c; }
+  .invariante { margin: 12px 0 0; }
+  .nota { margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Matriz ordenada por filas y por columnas</h1>
+  <p class="lede">La matriz de <code>matriz.py</code>, de 4 por 4. Se entra por (0, 3). Cada paso es una fila de la tabla del texto. Φ es la suma de filas y columnas que siguen vivas.</p>
+  <div class="controles" id="claves"></div>
+  <div class="pasos">
+    <button type="button" id="btnPaso">Comparar</button>
+    <button type="button" id="btnReinicio">Reiniciar</button>
+  </div>
+  <div class="rejilla" id="rejilla"></div>
+  <p class="invariante" id="invariante"></p>
+  <div class="tarjetas">
+    <article><h2>subrectángulo</h2><div class="num" id="rect"></div></article>
+    <article><h2>Φ, filas + columnas</h2><div class="num" id="phi"></div></article>
+    <article><h2>comparaciones</h2><div class="num" id="comps"></div></article>
+    <article><h2>respuesta</h2><div class="num" id="respuesta"></div></article>
+  </div>
+  <div class="tabla">
+  <table>
+    <thead>
+      <tr><th>paso</th><th>celda</th><th>valor</th><th>filas</th><th>columnas</th><th>Φ</th><th>qué pasa</th></tr>
+    </thead>
+    <tbody id="cuerpo"></tbody>
+  </table>
+  </div>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const BASE = [
+  [0, 2, 4, 6],
+  [2, 4, 6, 10],
+  [4, 6, 10, 12],
+  [6, 10, 12, 14],
+];
+
+function clonar(ponerSiete) {
+  const A = BASE.map((fila) => fila.slice());
+  if (ponerSiete) A[3][0] = 7;
+  return A;
+}
+
+const modos = [
+  { id: "7", x: 7, ponerSiete: false, etiqueta: "Buscar 7" },
+  { id: "4", x: 4, ponerSiete: false, etiqueta: "Buscar 4" },
+  { id: "celda", x: 7, ponerSiete: true, etiqueta: "El 7 en (3, 0)" },
+];
+
+const estado = { modo: modos[0], hecho: 0 };
+
+function trazar(A, x) {
+  const n = A.length;
+  let i = 0;
+  let j = n - 1;
+  const pasos = [];
+  while (i < n && j >= 0) {
+    const filas = n - i;
+    const columnas = j + 1;
+    const phi = filas + columnas;
+    const valor = A[i][j];
+    let cual, i2, j2;
+    if (valor === x) {
+      cual = "igual";
+      i2 = i;
+      j2 = j;
+    } else if (valor > x) {
+      cual = "mayor";
+      i2 = i;
+      j2 = j - 1;
+    } else {
+      cual = "menor";
+      i2 = i + 1;
+      j2 = j;
+    }
+    pasos.push({ i, j, valor, filas, columnas, phi, cual, i2, j2 });
+    if (cual === "igual") break;
+    i = i2;
+    j = j2;
+  }
+  return pasos;
+}
+
+function celda(i, j) {
+  return "(" + i + ", " + j + ")";
+}
+
+function rectTexto(i, j, n) {
+  if (i >= n || j < 0) return "vacío";
+  const fila = i === n - 1 ? "fila " + i : "filas " + i + "…" + (n - 1);
+  const col = j === 0 ? "columna 0" : "columnas 0…" + j;
+  return fila + ", " + col;
+}
+
+function quePasa(p, x) {
+  if (p.cual === "igual") return p.valor + " = " + x + ", está";
+  if (p.cual === "mayor") return p.valor + " > " + x + ", tira la columna " + p.j;
+  return p.valor + " < " + x + ", tira la fila " + p.i;
+}
+
+function vivosDe(pasos, hecho, n) {
+  if (hecho === 0) return { i: 0, j: n - 1, actual: null, hallado: null };
+  const p = pasos[hecho - 1];
+  if (p.cual === "igual") return { i: p.i, j: p.j, actual: [p.i, p.j], hallado: [p.i, p.j] };
+  return { i: p.i2, j: p.j2, actual: [p.i, p.j], hallado: null };
+}
+
+function pintar() {
+  const modo = estado.modo;
+  const A = clonar(modo.ponerSiete);
+  const n = A.length;
+  const pasos = trazar(A, modo.x);
+  const hecho = estado.hecho;
+  const vivos = vivosDe(pasos, hecho, n);
+  const rejilla = document.getElementById("rejilla");
+  rejilla.replaceChildren();
+
+  const esquina = document.createElement("div");
+  rejilla.append(esquina);
+  for (let j = 0; j < n; j++) {
+    const eje = document.createElement("div");
+    eje.className = "eje";
+    eje.textContent = String(j);
+    rejilla.append(eje);
+  }
+  for (let i = 0; i < n; i++) {
+    const eje = document.createElement("div");
+    eje.className = "eje";
+    eje.textContent = String(i);
+    rejilla.append(eje);
+    for (let j = 0; j < n; j++) {
+      const casilla = document.createElement("div");
+      casilla.className = "casilla";
+      const dentro = i >= vivos.i && i < n && j >= 0 && j <= vivos.j;
+      const esHallada = vivos.hallado && vivos.hallado[0] === i && vivos.hallado[1] === j;
+      const esActual = vivos.actual && vivos.actual[0] === i && vivos.actual[1] === j;
+      if (esHallada) casilla.classList.add("hallada");
+      else if (dentro) casilla.classList.add("viva");
+      else casilla.classList.add("fuera");
+      if (esActual && !esHallada) casilla.classList.add("actual");
+      const v = document.createElement("div");
+      v.className = "v";
+      v.textContent = String(A[i][j]);
+      const ind = document.createElement("div");
+      ind.className = "i";
+      ind.textContent = i + "," + j;
+      casilla.append(v, ind);
+      rejilla.append(casilla);
+    }
+  }
+
+  let filas, columnas, phi, iRect, jRect;
+  if (hecho === 0) {
+    iRect = 0;
+    jRect = n - 1;
+    filas = n;
+    columnas = n;
+    phi = 2 * n;
+  } else {
+    const p = pasos[hecho - 1];
+    if (p.cual === "igual") {
+      iRect = p.i;
+      jRect = p.j;
+      filas = p.filas;
+      columnas = p.columnas;
+      phi = p.phi;
+    } else {
+      iRect = p.i2;
+      jRect = p.j2;
+      filas = Math.max(0, n - iRect);
+      columnas = Math.max(0, jRect + 1);
+      phi = filas + columnas;
+    }
+  }
+  document.getElementById("rect").textContent = rectTexto(iRect, jRect, n);
+  document.getElementById("phi").textContent = String(phi);
+  document.getElementById("comps").textContent = String(hecho);
+  const resp = document.getElementById("respuesta");
+  const ultimo = hecho > 0 ? pasos[hecho - 1] : null;
+  const vacio = ultimo && ultimo.cual !== "igual" && (ultimo.i2 >= n || ultimo.j2 < 0);
+  if (ultimo && ultimo.cual === "igual") resp.textContent = "está";
+  else if (vacio) resp.textContent = "no está";
+  else resp.textContent = "—";
+
+  const inv = document.getElementById("invariante");
+  if (ultimo && ultimo.cual === "igual") {
+    inv.textContent = modo.x + " está en " + celda(ultimo.i, ultimo.j) + ".";
+  } else if (vacio) {
+    inv.textContent = "El subrectángulo está vacío. " + modo.x + " no está en la matriz.";
+  } else {
+    inv.textContent = "Si " + modo.x + " está en la matriz, está en " + rectTexto(iRect, jRect, n) + ".";
+  }
+
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.replaceChildren();
+  for (let k = 0; k < hecho; k++) {
+    const p = pasos[k];
+    const fila = document.createElement("tr");
+    [k + 1, celda(p.i, p.j), p.valor, p.filas, p.columnas, p.phi, quePasa(p, modo.x)]
+      .forEach((texto) => {
+        const td = document.createElement("td");
+        td.textContent = String(texto);
+        fila.append(td);
+      });
+    cuerpo.append(fila);
+  }
+
+  const termino = ultimo && (ultimo.cual === "igual" || vacio);
+  document.getElementById("btnPaso").disabled = Boolean(termino);
+  const frase = document.getElementById("frase");
+  if (!ultimo) {
+    frase.textContent = "Todavía no hay comparaciones. Φ empieza en 8: 4 filas y 4 columnas. La esquina de entrada es (0, 3).";
+  } else if (modo.id === "4" && ultimo.cual === "igual") {
+    frase.textContent = "Está en (0, 2). Fueron 2 comparaciones. El peor caso de esta matriz es 7, que es 2·4 − 1.";
+  } else if (modo.id === "celda" && ultimo.cual === "igual") {
+    frase.textContent = "Las seis primeras comparaciones son las de buscar 7. La séptima encuentra el 7 en (3, 0). Esa casilla seguía viva.";
+  } else if (vacio && modo.id === "7") {
+    frase.textContent = "Φ pasa de 2 a 1 y el subrectángulo queda vacío. Fueron 7 comparaciones, y 2·4 − 1 = 7.";
+  } else if (ultimo.cual === "igual") {
+    frase.textContent = "Está en " + celda(ultimo.i, ultimo.j) + ". Fueron " + hecho + " comparaciones.";
+  } else {
+    frase.textContent = "Φ pasó de " + ultimo.phi + " a " + (ultimo.phi - 1) + ".";
+  }
+}
+
+function elegir(modo) {
+  estado.modo = modo;
+  estado.hecho = 0;
+  document.querySelectorAll("#claves button").forEach((b) => {
+    b.classList.toggle("activo", b.dataset.id === modo.id);
+  });
+  pintar();
+}
+
+const claves = document.getElementById("claves");
+modos.forEach((modo) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = modo.id;
+  b.textContent = modo.etiqueta;
+  b.addEventListener("click", () => elegir(modo));
+  claves.append(b);
+});
+
+document.getElementById("btnPaso").addEventListener("click", () => {
+  const A = clonar(estado.modo.ponerSiete);
+  const pasos = trazar(A, estado.modo.x);
+  if (estado.hecho < pasos.length) {
+    estado.hecho += 1;
+    pintar();
+  }
+});
+document.getElementById("btnReinicio").addEventListener("click", () => elegir(estado.modo));
+elegir(modos[0]);
+</script>
+</body>
+</html>
