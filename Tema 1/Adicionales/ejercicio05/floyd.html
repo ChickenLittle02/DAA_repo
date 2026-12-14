@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detección de ciclos, Floyd</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .controles, .pasos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pasos { margin-top: 10px; }
+  button { font: inherit; background: #fff; border: 1px solid #d6d3d1; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button.activo { background: #1c1917; color: #fff; border-color: #1c1917; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  .lienzo {
+    margin-top: 16px;
+    background: #fff;
+    border: 1px solid #e7e5e4;
+    border-radius: 14px;
+    padding: 8px 8px 0;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .detalle { margin: 8px 12px 12px; color: #44403c; }
+  .leyenda { display: flex; gap: 16px; margin: 0 12px 12px; color: #57534e; font-size: 0.92rem; }
+  .muestra { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 3px solid; vertical-align: -1px; margin-right: 4px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+  article {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 12px 14px;
+  }
+  article h2 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: #57534e; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 1.35rem; }
+  .tabla { overflow-x: auto; margin-top: 16px; background: #fff; border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.82rem; color: #57534e; font-weight: 600; }
+  .invariante, .nota { color: #44403c; }
+  .invariante { margin: 12px 0 0; }
+  .nota { margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Detección de ciclos, Floyd</h1>
+  <p class="lede">Cada nodo es un círculo y la flecha es su <code>siguiente</code>. El anillo azul es el lento y el naranja el rápido. El del texto sigue siendo <code>1→2→3→4→5→2</code>.</p>
+  <div class="controles" id="casos"></div>
+  <div class="pasos">
+    <button type="button" id="btnPaso">Avanzar</button>
+    <button type="button" id="btnReinicio">Reiniciar</button>
+  </div>
+  <div class="lienzo">
+    <svg id="grafo" role="img" aria-label="Grafo de la lista"></svg>
+    <p class="detalle" id="detalle"></p>
+    <div class="leyenda">
+      <span><i class="muestra" style="border-color:#2563eb"></i>lento</span>
+      <span><i class="muestra" style="border-color:#ea580c"></i>rápido</span>
+      <span><i class="muestra" style="border-color:#15803d"></i>se encuentran</span>
+    </div>
+  </div>
+  <p class="invariante" id="invariante"></p>
+  <div class="tarjetas">
+    <article><h2>lento</h2><div class="num" id="lento"></div></article>
+    <article><h2>rápido</h2><div class="num" id="rapido"></div></article>
+    <article><h2>adelanto</h2><div class="num" id="adelanto"></div></article>
+    <article><h2>Φ</h2><div class="num" id="phi"></div></article>
+  </div>
+  <div class="tabla">
+    <table>
+      <thead>
+        <tr>
+          <th>vuelta</th><th>lento</th><th>rápido</th><th>adelanto</th><th>Φ</th><th>aristas del rápido en el ciclo</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpo"></tbody>
+    </table>
+  </div>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const RADIO = 22;
+
+function enlazar(pares) {
+  const sig = {};
+  pares.forEach(([a, b]) => { sig[a] = b; });
+  return sig;
+}
+
+const casos = [
+  {
+    id: "texto",
+    etiqueta: "El del texto",
+    detalle: "1→2→3→4→5→2. Ciclo par de largo 4. Empieza en el nodo 2, una posición par. El rápido acaba recorriendo 7 aristas: más de una vuelta.",
+    sig: enlazar([[1, 2], [2, 3], [3, 4], [4, 5], [5, 2]]),
+    stem: [1],
+    cycle: [2, 3, 4, 5],
+  },
+  {
+    id: "cadena",
+    etiqueta: "Sin ciclo",
+    detalle: "1→2→3→4→5→ vacío. Φ es lo que le queda al rápido hasta salir de la lista.",
+    sig: enlazar([[1, 2], [2, 3], [3, 4], [4, 5], [5, null]]),
+    stem: [1, 2, 3, 4, 5],
+    cycle: null,
+  },
+  {
+    id: "par",
+    etiqueta: "Ciclo par",
+    detalle: "1→2→3→4→1. El ciclo mide 4, un largo par, y pasa por el inicio. El rápido da dos vueltas justas.",
+    sig: enlazar([[1, 2], [2, 3], [3, 4], [4, 1]]),
+    stem: [],
+    cycle: [1, 2, 3, 4],
+  },
+  {
+    id: "impar",
+    etiqueta: "Ciclo impar",
+    detalle: "1→2→3→1. El ciclo mide 3, un largo impar. El rápido da dos vueltas justas.",
+    sig: enlazar([[1, 2], [2, 3], [3, 1]]),
+    stem: [],
+    cycle: [1, 2, 3],
+  },
+  {
+    id: "posPar",
+    etiqueta: "Empieza en par",
+    detalle: "1→2→3→4→5→6→4. La cola es 1, 2, 3 y el ciclo empieza en el nodo 4, una posición par. El rápido recorre una vuelta justa.",
+    sig: enlazar([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 4]]),
+    stem: [1, 2, 3],
+    cycle: [4, 5, 6],
+  },
+  {
+    id: "posImpar",
+    etiqueta: "Empieza en impar",
+    detalle: "1→2→3→4→5→6→7→8→5. La cola es 1, 2, 3, 4 y el ciclo empieza en el nodo 5, una posición impar.",
+    sig: enlazar([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 5]]),
+    stem: [1, 2, 3, 4],
+    cycle: [5, 6, 7, 8],
+  },
+  {
+    id: "vueltas",
+    etiqueta: "Más de una vuelta",
+    detalle: "1→2→3→4→5→6→7→5. El ciclo mide 3. El rápido recorre 8 aristas antes de coincidir con el lento: más de dos vueltas. El lento, ya dentro del ciclo, solo avanza 2.",
+    sig: enlazar([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 5]]),
+    stem: [1, 2, 3, 4],
+    cycle: [5, 6, 7],
+  },
+];
+
+const estado = { caso: casos[0], hecho: 0, geom: null };
+
+function hastaNull(sig, nodo) {
+  let cuenta = 0;
+  let p = nodo;
+  const visto = new Set();
+  while (p !== null && p !== undefined && !visto.has(p)) {
+    visto.add(p);
+    p = sig[p];
+    cuenta += 1;
+  }
+  return cuenta;
+}
+
+function trazar(caso) {
+  const sig = caso.sig;
+  const en = new Set(caso.cycle || []);
+  let lento = 1;
+  let rapido = 1;
+  let aristas = 0;
+  const pasos = [];
+  const anotar = () => pasos.push({ vuelta: pasos.length, lento, rapido, aristas });
+  anotar();
+  while (rapido !== null && sig[rapido] !== null && sig[rapido] !== undefined) {
+    const a = rapido;
+    const b = sig[a];
+    const d = sig[b];
+    if (en.has(a) && en.has(b)) aristas += 1;
+    if (b !== null && en.has(b) && en.has(d)) aristas += 1;
+    lento = sig[lento];
+    rapido = d;
+    anotar();
+    if (lento !== null && lento === rapido) break;
+  }
+  return pasos;
+}
+
+function colocar(caso) {
+  const pos = {};
+  const margen = 56;
+  const holgura = RADIO + 18;
+  if (!caso.cycle) {
+    const paso = 140;
+    const cy = 160;
+    caso.stem.forEach((id, i) => {
+      pos[id] = { x: margen + holgura + i * paso, y: cy };
+    });
+    return encuadrar(pos);
+  }
+  const n = caso.cycle.length;
+  const paso = 128;
+  const r = Math.max(88, Math.ceil(54 / Math.sin(Math.PI / n)));
+  const alto = Math.max(340, Math.ceil(2 * (r + holgura + margen)));
+  const cy = alto / 2;
+  const xEntrada = margen + holgura + caso.stem.length * paso;
+  const cx = xEntrada + r;
+  caso.cycle.forEach((id, i) => {
+    const ang = Math.PI + (2 * Math.PI * i) / n;
+    pos[id] = { x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang) };
+  });
+  caso.stem.forEach((id, i) => {
+    pos[id] = { x: margen + holgura + i * paso, y: cy };
+  });
+  return encuadrar(pos);
+}
+
+function encuadrar(pos) {
+  const pad = RADIO + 24;
+  const xs = Object.values(pos).map((p) => p.x);
+  const ys = Object.values(pos).map((p) => p.y);
+  const minX = Math.min(...xs) - pad;
+  const minY = Math.min(...ys) - pad;
+  Object.values(pos).forEach((p) => {
+    p.x -= minX;
+    p.y -= minY;
+  });
+  return {
+    pos,
+    ancho: Math.max(...xs) - Math.min(...xs) + 2 * pad,
+    alto: Math.max(...ys) - Math.min(...ys) + 2 * pad,
+  };
+}
+
+function borde(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return {
+    x1: a.x + (dx / len) * (RADIO + 16),
+    y1: a.y + (dy / len) * (RADIO + 16),
+    x2: b.x - (dx / len) * (RADIO + 11),
+    y2: b.y - (dy / len) * (RADIO + 11),
+  };
+}
+
+function aristasDelPaso(caso, antes) {
+  const sig = caso.sig;
+  const medio = sig[antes.rapido];
+  return {
+    lento: [[antes.lento, sig[antes.lento]]],
+    rapido: [[antes.rapido, medio], [medio, sig[medio]]],
+  };
+}
+
+function clave(a, b) {
+  return a + ">" + b;
+}
+
+function crearMarca(color, extra) {
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("r", String(RADIO + extra));
+  c.setAttribute("fill", "none");
+  c.setAttribute("stroke", color);
+  c.setAttribute("stroke-width", "3.5");
+  c.dataset.extra = String(extra);
+  return c;
+}
+
+function dibujar(caso) {
+  const geom = colocar(caso);
+  estado.geom = geom;
+  const svg = document.getElementById("grafo");
+  svg.setAttribute("viewBox", `0 0 ${geom.ancho} ${geom.alto}`);
+  svg.replaceChildren();
+
+  const defs = document.createElementNS(NS, "defs");
+  ["#a8a29e", "#2563eb", "#ea580c"].forEach((color, i) => {
+    const marker = document.createElementNS(NS, "marker");
+    marker.setAttribute("id", "punta" + i);
+    marker.setAttribute("viewBox", "0 0 10 10");
+    marker.setAttribute("refX", "8");
+    marker.setAttribute("refY", "5");
+    marker.setAttribute("markerWidth", "8");
+    marker.setAttribute("markerHeight", "8");
+    marker.setAttribute("orient", "auto");
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", "M 0 0 L 10 5 L 0 10 z");
+    path.setAttribute("fill", color);
+    marker.append(path);
+    defs.append(marker);
+  });
+  svg.append(defs);
+
+  const aristas = document.createElementNS(NS, "g");
+  Object.keys(caso.sig).forEach((claveNodo) => {
+    const desde = Number(claveNodo);
+    const hasta = caso.sig[desde];
+    if (hasta === null || hasta === undefined) return;
+    const linea = borde(geom.pos[desde], geom.pos[hasta]);
+    const path = document.createElementNS(NS, "line");
+    path.setAttribute("x1", linea.x1);
+    path.setAttribute("y1", linea.y1);
+    path.setAttribute("x2", linea.x2);
+    path.setAttribute("y2", linea.y2);
+    path.setAttribute("stroke", "#a8a29e");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("marker-end", "url(#punta0)");
+    path.dataset.arista = clave(desde, hasta);
+    aristas.append(path);
+  });
+  svg.append(aristas);
+
+  const nodos = document.createElementNS(NS, "g");
+  Object.keys(geom.pos).forEach((claveNodo) => {
+    const id = Number(claveNodo);
+    const p = geom.pos[id];
+    const circulo = document.createElementNS(NS, "circle");
+    circulo.setAttribute("cx", p.x);
+    circulo.setAttribute("cy", p.y);
+    circulo.setAttribute("r", String(RADIO));
+    circulo.setAttribute("fill", "#fff");
+    circulo.setAttribute("stroke", "#d6d3d1");
+    circulo.setAttribute("stroke-width", "2");
+    circulo.dataset.nodo = String(id);
+    const texto = document.createElementNS(NS, "text");
+    texto.setAttribute("x", p.x);
+    texto.setAttribute("y", p.y + 5);
+    texto.setAttribute("text-anchor", "middle");
+    texto.setAttribute("font-family", "ui-monospace, monospace");
+    texto.setAttribute("font-size", "16");
+    texto.setAttribute("fill", "#1c1917");
+    texto.textContent = String(id);
+    nodos.append(circulo, texto);
+  });
+  svg.append(nodos);
+
+  const marcas = document.createElementNS(NS, "g");
+  const lento = crearMarca("#2563eb", 8);
+  const rapido = crearMarca("#ea580c", 14);
+  lento.id = "marcaLento";
+  rapido.id = "marcaRapido";
+  marcas.append(lento, rapido);
+  svg.append(marcas);
+}
+
+function ponerMarca(el, id, animar) {
+  const p = estado.geom.pos[id];
+  if (!p) return;
+  const x1 = p.x;
+  const y1 = p.y;
+  const x0 = parseFloat(el.getAttribute("cx"));
+  const y0 = parseFloat(el.getAttribute("cy"));
+  if (el._marco) clearTimeout(el._marco);
+  if (!animar || Number.isNaN(x0)) {
+    el.setAttribute("cx", x1);
+    el.setAttribute("cy", y1);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 380;
+  function frame() {
+    const u = Math.min(1, (performance.now() - t0) / dur);
+    const e = u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;
+    el.setAttribute("cx", x0 + (x1 - x0) * e);
+    el.setAttribute("cy", y0 + (y1 - y0) * e);
+    el._marco = u < 1 ? setTimeout(frame, 16) : 0;
+  }
+  el._marco = setTimeout(frame, 16);
+}
+
+function pintar(animar) {
+  const caso = estado.caso;
+  const pasos = trazar(caso);
+  const paso = pasos[estado.hecho];
+  const antes = estado.hecho > 0 ? pasos[estado.hecho - 1] : null;
+  const svg = document.getElementById("grafo");
+  const usadas = new Set();
+  const colorDe = new Map();
+  if (antes && caso.sig[antes.rapido] !== null && caso.sig[antes.rapido] !== undefined) {
+    const mov = aristasDelPaso(caso, antes);
+    mov.lento.forEach(([a, b]) => {
+      if (b === null || b === undefined) return;
+      usadas.add(clave(a, b));
+      colorDe.set(clave(a, b), ["#2563eb", "url(#punta1)"]);
+    });
+    mov.rapido.forEach(([a, b]) => {
+      if (a === null || b === null || a === undefined || b === undefined) return;
+      const k = clave(a, b);
+      usadas.add(k);
+      if (!colorDe.has(k)) colorDe.set(k, ["#ea580c", "url(#punta2)"]);
+    });
+  }
+  svg.querySelectorAll("line").forEach((linea) => {
+    const k = linea.dataset.arista;
+    if (usadas.has(k)) {
+      const [color, punta] = colorDe.get(k);
+      linea.setAttribute("stroke", color);
+      linea.setAttribute("stroke-width", "3.5");
+      linea.setAttribute("marker-end", punta);
+    } else {
+      linea.setAttribute("stroke", "#a8a29e");
+      linea.setAttribute("stroke-width", "2");
+      linea.setAttribute("marker-end", "url(#punta0)");
+    }
+  });
+  const seEncuentran = paso.vuelta > 0 && paso.lento === paso.rapido;
+  svg.querySelectorAll("circle[data-nodo]").forEach((circulo) => {
+    const id = Number(circulo.dataset.nodo);
+    if (seEncuentran && id === paso.lento) {
+      circulo.setAttribute("stroke", "#15803d");
+      circulo.setAttribute("fill", "#dcfce7");
+    } else {
+      circulo.setAttribute("stroke", "#d6d3d1");
+      circulo.setAttribute("fill", "#fff");
+    }
+  });
+
+  const marcaLento = document.getElementById("marcaLento");
+  const marcaRapido = document.getElementById("marcaRapido");
+  ponerMarca(marcaLento, paso.lento, animar);
+  if (paso.rapido === null) {
+    marcaRapido.style.visibility = "hidden";
+  } else {
+    marcaRapido.style.visibility = "visible";
+    ponerMarca(marcaRapido, paso.rapido, animar);
+  }
+  marcaLento.setAttribute("stroke", seEncuentran ? "#15803d" : "#2563eb");
+  marcaRapido.setAttribute("display", seEncuentran ? "none" : "");
+
+  const phi = caso.cycle ? (pasos.length - 1) - paso.vuelta : hastaNull(caso.sig, paso.rapido);
+  document.getElementById("detalle").textContent = caso.detalle;
+  document.getElementById("lento").textContent = String(paso.lento);
+  document.getElementById("rapido").textContent = paso.rapido === null ? "—" : String(paso.rapido);
+  document.getElementById("adelanto").textContent = caso.cycle ? String(paso.vuelta) : "—";
+  document.getElementById("phi").textContent = String(phi);
+  const vueltas = paso.vuelta === 1 ? "1 vuelta" : paso.vuelta + " vueltas";
+  const aristasTxt = paso.vuelta === 1 ? "1 arista" : paso.vuelta + " aristas";
+  const lejos = 2 * paso.vuelta;
+  const lejosTxt = lejos === 1 ? "1 arista" : lejos + " aristas";
+  document.getElementById("invariante").textContent = paso.vuelta === 0
+    ? "Todavía no se movieron: el lento y el rápido están en el 1."
+    : "Tras " + vueltas + " el lento está a " + aristasTxt + " del 1 y el rápido a " + lejosTxt + ".";
+
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.replaceChildren();
+  for (let i = 0; i <= estado.hecho; i++) {
+    const p = pasos[i];
+    const fila = document.createElement("tr");
+    const phiFila = caso.cycle ? (pasos.length - 1) - p.vuelta : hastaNull(caso.sig, p.rapido);
+    [p.vuelta, p.lento, p.rapido === null ? "—" : p.rapido, caso.cycle ? p.vuelta : "—", phiFila, caso.cycle ? p.aristas : "—"]
+      .forEach((texto) => {
+        const td = document.createElement("td");
+        td.textContent = String(texto);
+        fila.append(td);
+      });
+    cuerpo.append(fila);
+  }
+
+  const ultimo = estado.hecho === pasos.length - 1;
+  document.getElementById("btnPaso").disabled = ultimo;
+  document.getElementById("frase").textContent = redactar(caso, paso, phi, ultimo);
+}
+
+function redactar(caso, paso, phi, ultimo) {
+  if (paso.vuelta === 0) {
+    return caso.cycle
+      ? "Todavía no se movieron. Estar los dos en el 1 no cuenta: se comparan después de avanzar. Φ = " + phi + "."
+      : "Todavía no se movieron. Φ = " + phi + ", las lecturas que le quedan al rápido hasta el vacío.";
+  }
+  if (!ultimo) {
+    if (!caso.cycle) return "Φ bajó a " + phi + ", dos menos que al empezar la vuelta.";
+    return "El adelanto subió a " + paso.vuelta + " y Φ bajó a " + phi + ". Aristas del rápido en el ciclo: " + paso.aristas + ".";
+  }
+  if (!caso.cycle) {
+    return "Φ = 1 y el rápido está en el 5. La lectura siguiente sale de la lista. No se encontraron: 2 vueltas y 7 lecturas. Φ hizo 5, 3, 1.";
+  }
+  const lam = caso.cycle.length;
+  const k = paso.aristas;
+  let recorrido;
+  if (k === lam) recorrido = "una vuelta justa (" + k + " aristas)";
+  else if (k === 2 * lam) recorrido = "dos vueltas justas (" + k + " aristas)";
+  else if (k > 2 * lam) recorrido = "más de dos vueltas (" + k + " aristas en un ciclo de " + lam + ")";
+  else if (k > lam) recorrido = "más de una vuelta (" + k + " aristas en un ciclo de " + lam + ")";
+  else recorrido = "menos de una vuelta (" + k + " de " + lam + " aristas)";
+  const lecturas = 3 * paso.vuelta;
+  return "Se encuentran en el " + paso.lento + ". El adelanto es " + paso.vuelta +
+    ". Fueron " + paso.vuelta + " vueltas y " + lecturas + " lecturas. El rápido recorrió " + recorrido + ".";
+}
+
+function elegir(caso, animar) {
+  estado.caso = caso;
+  estado.hecho = 0;
+  document.querySelectorAll("#casos button").forEach((b) => {
+    b.classList.toggle("activo", b.dataset.id === caso.id);
+  });
+  dibujar(caso);
+  pintar(animar);
+}
+
+document.getElementById("btnPaso").addEventListener("click", () => {
+  estado.hecho += 1;
+  pintar(true);
+});
+document.getElementById("btnReinicio").addEventListener("click", () => elegir(estado.caso, false));
+
+const caja = document.getElementById("casos");
+casos.forEach((caso) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = caso.id;
+  b.textContent = caso.etiqueta;
+  b.addEventListener("click", () => elegir(caso, false));
+  caja.append(b);
+});
+elegir(casos[0], false);
+</script>
+</body>
+</html>
