@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediana de dos arreglos</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .controles, .pasos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pasos { margin-top: 10px; }
+  button { font: inherit; background: #fff; border: 1px solid #d6d3d1; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button.activo { background: #1c1917; color: #fff; border-color: #1c1917; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  .fila { display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .nombre { width: 1.2rem; font-family: ui-monospace, monospace; color: #57534e; }
+  .casilla {
+    width: 64px; min-height: 72px;
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .casilla .v { font-family: ui-monospace, monospace; font-size: 1.25rem; }
+  .casilla .i { color: #78716c; font-size: 0.75rem; }
+  .casilla.viva { background: #dbeafe; border-color: #93c5fd; }
+  .casilla.medio { outline: 2px solid #ea580c; outline-offset: 2px; }
+  .casilla.fuera { opacity: 0.38; }
+  .casilla.hallada { background: #dcfce7; border-color: #86efac; outline: 2px solid #15803d; outline-offset: 2px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+  article {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 12px 14px;
+  }
+  article h2 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: #57534e; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 1.35rem; }
+  .tabla { overflow-x: auto; margin-top: 16px; background: #fff; border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.82rem; color: #57534e; font-weight: 600; }
+  .nota { color: #44403c; margin: 14px 0 0; }
+  .invariante { margin: 12px 0 0; color: #44403c; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mediana de dos arreglos</h1>
+  <p class="lede">Los arreglos de <code>mediana.py</code>. Cada paso es una fila de la tabla del texto. Φ es el tamaño de lo que queda, y k es el rango que se busca ahí.</p>
+  <div class="controles" id="claves"></div>
+  <div class="pasos">
+    <button type="button" id="btnPaso">Comparar</button>
+    <button type="button" id="btnReinicio">Reiniciar</button>
+  </div>
+  <div class="fila" id="filaA"><span class="nombre">A</span></div>
+  <div class="fila" id="filaB"><span class="nombre">B</span></div>
+  <p class="invariante" id="invariante"></p>
+  <div class="tarjetas">
+    <article><h2>k, rango</h2><div class="num" id="rango"></div></article>
+    <article><h2>Φ, vivos</h2><div class="num" id="phi"></div></article>
+    <article><h2>comparaciones</h2><div class="num" id="comps"></div></article>
+    <article><h2>respuesta</h2><div class="num" id="respuesta"></div></article>
+  </div>
+  <div class="tabla">
+  <table>
+    <thead>
+      <tr><th>paso</th><th>k</th><th>Φ</th><th>compara</th><th>qué pasa</th></tr>
+    </thead>
+    <tbody id="cuerpo"></tbody>
+  </table>
+  </div>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const modos = [
+  {
+    id: "cinco",
+    etiqueta: "El 5",
+    A: [1, 4, 7, 10],
+    B: [2, 5, 8, 11],
+    valor: 5,
+    phis: [8, 6, 5],
+    cierre: "Devuelve 5. Fueron 3 comparaciones, y ⌈log₂ 4⌉+1 = 3. La información también pide 3."
+  },
+  {
+    id: "reves",
+    etiqueta: "El 5, al revés",
+    A: [2, 5, 8, 11],
+    B: [1, 4, 7, 10],
+    valor: 5,
+    phis: [8, 6, 5],
+    cierre: "Devuelve 5. Φ hizo 8, 6, 5, y también fueron 3 comparaciones."
+  },
+  {
+    id: "tres",
+    etiqueta: "n = 3",
+    A: [1, 3, 8],
+    B: [2, 5, 9],
+    valor: 3,
+    phis: [6, 5, 4],
+    cierre: "Devuelve 3. Fueron 3 comparaciones. ⌈log₂(3+1)⌉ = 2: el algoritmo hace una más."
+  }
+];
+
+const estado = { modo: modos[0], hecho: 0 };
+
+function trazar(A, B) {
+  let ia = 0;
+  let ib = 0;
+  let na = A.length;
+  let nb = B.length;
+  let k = A.length;
+  const pasos = [];
+  while (k > 1) {
+    const mitad = Math.floor(k / 2);
+    const x = A[ia + mitad - 1];
+    const y = B[ib + mitad - 1];
+    const tiro = x <= y ? "A" : "B";
+    pasos.push({
+      ia, na, ib, nb, k, phi: na + nb, mitad, x, y, tiro,
+      iComp: ia + mitad - 1, jComp: ib + mitad - 1
+    });
+    if (x <= y) {
+      ia += mitad;
+      na -= mitad;
+    } else {
+      ib += mitad;
+      nb -= mitad;
+    }
+    k -= mitad;
+  }
+  const x = A[ia];
+  const y = B[ib];
+  pasos.push({
+    ia, na, ib, nb, k, phi: na + nb, mitad: null, x, y, tiro: "min",
+    iComp: ia, jComp: ib,
+    valor: x <= y ? x : y,
+    lado: x <= y ? "A" : "B"
+  });
+  return pasos;
+}
+
+function lista(arr, ini, fin) {
+  return "[" + arr.slice(ini, fin).join(", ") + "]";
+}
+
+function signoDe(p) {
+  if (p.tiro === "min") return p.x <= p.y ? "≤" : ">";
+  return p.tiro === "A" ? "≤" : ">";
+}
+
+function quePasa(p, A, B) {
+  const compara = p.x + " " + signoDe(p) + " " + p.y;
+  if (p.tiro === "min") return compara + ", devuelve " + p.valor;
+  const pedazo = p.tiro === "A"
+    ? lista(A, p.ia, p.ia + p.mitad)
+    : lista(B, p.ib, p.ib + p.mitad);
+  const largo = p.tiro === "A" ? p.na : p.nb;
+  const deQuien = p.mitad * 2 === largo ? ", la mitad de " + p.tiro : " de " + p.tiro;
+  return compara + ", tira " + pedazo + deQuien + ". Queda k = " + (p.k - p.mitad);
+}
+
+function vivosDe(pasos, hecho) {
+  if (hecho === 0) return null;
+  const p = pasos[hecho - 1];
+  if (p.tiro === "min") {
+    return {
+      ia: p.ia, na: p.na, ib: p.ib, nb: p.nb,
+      iComp: p.iComp, jComp: p.jComp,
+      hallada: p.lado === "A" ? p.iComp : null,
+      halladaB: p.lado === "B" ? p.jComp : null
+    };
+  }
+  let ia = p.ia;
+  let na = p.na;
+  let ib = p.ib;
+  let nb = p.nb;
+  if (p.tiro === "A") {
+    ia += p.mitad;
+    na -= p.mitad;
+  } else {
+    ib += p.mitad;
+    nb -= p.mitad;
+  }
+  return { ia, na, ib, nb, iComp: p.iComp, jComp: p.jComp, hallada: null, halladaB: null };
+}
+
+function pintarFila(contenedor, arr, lo, hi, comp, hallada) {
+  const nombre = contenedor.querySelector(".nombre");
+  contenedor.replaceChildren(nombre);
+  arr.forEach((valor, i) => {
+    const celda = document.createElement("div");
+    celda.className = "casilla";
+    const dentro = i >= lo && i < hi;
+    if (hallada === i) celda.classList.add("hallada");
+    else if (dentro) celda.classList.add("viva");
+    else celda.classList.add("fuera");
+    if (comp === i && hallada !== i) celda.classList.add("medio");
+    const v = document.createElement("div");
+    v.className = "v";
+    v.textContent = String(valor);
+    const ind = document.createElement("div");
+    ind.className = "i";
+    ind.textContent = String(i);
+    celda.append(v, ind);
+    contenedor.append(celda);
+  });
+}
+
+function pintar() {
+  const modo = estado.modo;
+  const pasos = trazar(modo.A, modo.B);
+  const hecho = estado.hecho;
+  const vivos = vivosDe(pasos, hecho);
+  const n = modo.A.length;
+  let ia = 0;
+  let na = n;
+  let ib = 0;
+  let nb = n;
+  let k = n;
+  let phi = 2 * n;
+  let iComp = null;
+  let jComp = null;
+  let hallada = null;
+  let halladaB = null;
+  if (vivos) {
+    ia = vivos.ia;
+    na = vivos.na;
+    ib = vivos.ib;
+    nb = vivos.nb;
+    iComp = vivos.iComp;
+    jComp = vivos.jComp;
+    hallada = vivos.hallada;
+    halladaB = vivos.halladaB;
+    const p = pasos[hecho - 1];
+    k = p.tiro === "min" ? 1 : p.k - p.mitad;
+    phi = na + nb;
+  }
+  pintarFila(document.getElementById("filaA"), modo.A, ia, ia + na, iComp, hallada);
+  pintarFila(document.getElementById("filaB"), modo.B, ib, ib + nb, jComp, halladaB);
+
+  document.getElementById("rango").textContent = String(k);
+  document.getElementById("phi").textContent = String(phi);
+  document.getElementById("comps").textContent = String(hecho);
+  const termino = hecho > 0 && pasos[hecho - 1].tiro === "min";
+  document.getElementById("respuesta").textContent = termino ? String(pasos[hecho - 1].valor) : "—";
+
+  const inv = document.getElementById("invariante");
+  if (termino) {
+    inv.textContent = "El " + n + "-ésimo es " + pasos[hecho - 1].valor + ", el menor de las dos cabezas.";
+  } else {
+    inv.textContent = "El " + k + "-ésimo de lo que queda es el " + n + "-ésimo de los dos arreglos. A vivo " + lista(modo.A, ia, ia + na) + ", B vivo " + lista(modo.B, ib, ib + nb) + ".";
+  }
+
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.replaceChildren();
+  for (let i = 0; i < hecho; i++) {
+    const p = pasos[i];
+    const fila = document.createElement("tr");
+    [i + 1, p.k, p.phi, p.x + " " + signoDe(p) + " " + p.y, quePasa(p, modo.A, modo.B)]
+      .forEach((texto) => {
+        const td = document.createElement("td");
+        td.textContent = String(texto);
+        fila.append(td);
+      });
+    cuerpo.append(fila);
+  }
+
+  document.getElementById("btnPaso").disabled = termino;
+  const frase = document.getElementById("frase");
+  if (hecho === 0) {
+    frase.textContent = "Todavía no hay comparaciones. Φ empieza en " + (2 * n) + " y el rango es " + n + ".";
+  } else if (termino) {
+    frase.textContent = modo.cierre;
+  } else {
+    const p = pasos[hecho - 1];
+    frase.textContent = "Φ pasó de " + p.phi + " a " + (p.phi - p.mitad) + ". El rango quedó en " + (p.k - p.mitad) + ".";
+  }
+
+  if (hecho === pasos.length) {
+    const phis = pasos.map((p) => p.phi);
+    if (phis.join(",") !== modo.phis.join(",")) {
+      frase.textContent = "La traza no coincide con la tabla del texto.";
+    }
+  }
+}
+
+function elegir(modo) {
+  estado.modo = modo;
+  estado.hecho = 0;
+  document.querySelectorAll("#claves button").forEach((b) => {
+    b.classList.toggle("activo", b.dataset.id === modo.id);
+  });
+  pintar();
+}
+
+const claves = document.getElementById("claves");
+modos.forEach((modo) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = modo.id;
+  b.textContent = modo.etiqueta;
+  b.addEventListener("click", () => elegir(modo));
+  claves.append(b);
+});
+
+document.getElementById("btnPaso").addEventListener("click", () => {
+  const pasos = trazar(estado.modo.A, estado.modo.B);
+  if (estado.hecho < pasos.length) {
+    estado.hecho += 1;
+    pintar();
+  }
+});
+document.getElementById("btnReinicio").addEventListener("click", () => elegir(estado.modo));
+elegir(modos[0]);
+</script>
+</body>
+</html>
