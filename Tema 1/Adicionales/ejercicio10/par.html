@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Par más cercano en una dimensión</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .controles, .pasos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pasos { margin-top: 10px; }
+  button { font: inherit; background: #fff; border: 1px solid #d6d3d1; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button.activo { background: #1c1917; color: #fff; border-color: #1c1917; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  .lienzo {
+    margin-top: 16px;
+    background: #fff;
+    border: 1px solid #e7e5e4;
+    border-radius: 14px;
+    padding: 8px 8px 0;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .detalle { margin: 8px 12px 12px; color: #44403c; min-height: 3.2em; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 12px 12px; color: #57534e; font-size: 0.92rem; }
+  .muestra { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 3px solid; vertical-align: -1px; margin-right: 4px; }
+  .banda { display: inline-block; width: 0.9rem; height: 0.55rem; background: rgba(37, 99, 235, 0.22); border: 1px solid #2563eb; vertical-align: -1px; margin-right: 4px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+  article {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 12px 14px;
+  }
+  article h2 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: #57534e; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 1.35rem; }
+  .tabla { overflow-x: auto; margin-top: 16px; background: #fff; border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.82rem; color: #57534e; font-weight: 600; }
+  tr.actual { background: #fff7ed; }
+  .invariante, .nota { color: #44403c; }
+  .invariante { margin: 12px 0 0; }
+  .nota { margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Par más cercano en una dimensión</h1>
+  <p class="lede">Cada punto entra en la rejilla de lado δ/2. El bloque azul es la celda del recién llegado y dos a cada lado. El del texto es 0, 8, 2, 11, 3.</p>
+  <div class="controles" id="casos"></div>
+  <div class="pasos">
+    <button type="button" id="btnPaso">Avanzar</button>
+    <button type="button" id="btnReinicio">Reiniciar</button>
+  </div>
+  <div class="lienzo">
+    <svg id="recta" viewBox="0 0 860 210" role="img" aria-label="Recta con la rejilla"></svg>
+    <p class="detalle" id="detalle"></p>
+    <div class="leyenda">
+      <span><i class="muestra" style="border-color:#1c1917"></i>ya insertado</span>
+      <span><i class="muestra" style="border-color:#ea580c"></i>el que entra</span>
+      <span><i class="banda"></i>bloque de cinco celdas</span>
+    </div>
+  </div>
+  <p class="invariante" id="invariante"></p>
+  <div class="tarjetas">
+    <article><h2>δ</h2><div class="num" id="delta"></div></article>
+    <article><h2>Φ</h2><div class="num" id="phi"></div></article>
+    <article><h2>escrituras</h2><div class="num" id="escrituras"></div></article>
+    <article><h2>accesos</h2><div class="num" id="accesos"></div></article>
+  </div>
+  <div class="tabla">
+    <table>
+      <thead>
+        <tr>
+          <th>paso</th><th>entra</th><th>i</th><th>Φ</th><th>δ</th><th>lado</th><th>celda</th><th>escrituras</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpo"></tbody>
+    </table>
+  </div>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+
+const casos = [
+  {
+    id: "texto",
+    etiqueta: "El del texto",
+    puntos: [0, 8, 2, 11, 3],
+    vmin: -1,
+    vmax: 13,
+    frase: "δ baja de 8 a 2 con el 2, se queda en 2 con el 11 y baja a 1 con el 3. Lecturas 15, escrituras 11, accesos 26. El par es (2, 3).",
+    pasos: [
+      {
+        entra: "0 y 8", i: 2, phi: 3, delta: "8", lado: "4", celda: "0 y 2", escrituras: 2, accesos: 2,
+        par: [0, 8], nuevo: null, puestos: 2,
+        celdas: [[0, 4, "0"], [8, 12, "2"]],
+        bloque: null,
+        detalle: "Se abren las celdas de lado 4. El 0 cae en la celda 0 y el 8 en la 2. Φ = 3.",
+        invariante: "δ = 8 es la distancia de los dos primeros, y cada celda tiene un punto."
+      },
+      {
+        entra: "2", i: 3, phi: 2, delta: "2", lado: "1", celda: "0", escrituras: 3, accesos: 10,
+        par: [0, 2], nuevo: 2, puestos: 3,
+        celdas: [[0, 1, "0"], [2, 3, "2"], [8, 9, "8"]],
+        bloque: [-8, 12],
+        detalle: "El 2 cae en la celda 0 de la rejilla vieja. El bloque ve al 0, a distancia 2, y al 8, a distancia 6. δ baja a 2 y se reescribe la rejilla de lado 1: tres escrituras.",
+        invariante: "δ = 2 es la mínima de {0, 8, 2}. Las celdas 0, 2 y 8 tienen un punto cada una."
+      },
+      {
+        entra: "11", i: 4, phi: 1, delta: "2", lado: "1", celda: "11", escrituras: 1, accesos: 16,
+        par: [0, 2], nuevo: 11, puestos: 4,
+        celdas: [[0, 1, "0"], [2, 3, "2"], [8, 9, "8"], [11, 12, "11"]],
+        bloque: [9, 14],
+        detalle: "El 11 cae en la celda 11. El bloque 9..13 está vacío. El 8 está en la celda 8, a distancia 6, y no mejora el 2. Se escribe una celda.",
+        invariante: "δ sigue en 2. La celda 11 estaba vacía y ahora tiene al 11."
+      },
+      {
+        entra: "3", i: 5, phi: 0, delta: "1", lado: "1/2", celda: "3", escrituras: 5, accesos: 26,
+        par: [2, 3], nuevo: 3, puestos: 5,
+        celdas: [[0, 0.5, "0"], [2, 2.5, "4"], [3, 3.5, "6"], [8, 8.5, "16"], [11, 11.5, "22"]],
+        bloque: [1, 6],
+        detalle: "El 3 cae en la celda 3. En el bloque está el 2, a distancia 1. δ baja a 1. La rejilla de lado 1/2 guarda 0, 2, 3, 8 y 11 en las celdas 0, 4, 6, 16 y 22. Son 26 accesos.",
+        invariante: "Φ = 0. δ = 1 es la distancia de (2, 3), el par más cercano de los cinco."
+      }
+    ]
+  },
+  {
+    id: "cero",
+    etiqueta: "Distancia 0",
+    puntos: [0, 6, 4, 4],
+    vmin: -1,
+    vmax: 10,
+    frase: "El segundo 4 cae en la celda del primero y la distancia es 0. Ahí se para: hay un repetido, y no se abre una rejilla de lado 0. Son 15 accesos.",
+    pasos: [
+      {
+        entra: "0 y 6", i: 2, phi: 2, delta: "6", lado: "3", celda: "0 y 2", escrituras: 2, accesos: 2,
+        par: [0, 6], nuevo: null, puestos: 2,
+        celdas: [[0, 3, "0"], [6, 9, "2"]],
+        bloque: null,
+        detalle: "Lado 3. El 0 está en la celda 0 y el 6 en la 2. Φ = 2.",
+        invariante: "δ = 6 es la distancia de los dos primeros."
+      },
+      {
+        entra: "4", i: 3, phi: 1, delta: "2", lado: "1", celda: "1", escrituras: 3, accesos: 10,
+        par: [4, 6], nuevo: 4, puestos: 3,
+        celdas: [[0, 1, "0"], [4, 5, "4"], [6, 7, "6"]],
+        bloque: [-3, 12],
+        detalle: "El 4 cae en la celda 1. El bloque ve al 0, a distancia 4, y al 6, a distancia 2. δ baja a 2 y se reescribe la rejilla de lado 1.",
+        invariante: "δ = 2 es la mínima de {0, 6, 4}. Cada celda tiene un punto."
+      },
+      {
+        entra: "4", i: 4, phi: 0, delta: "0", lado: "—", celda: "4", escrituras: 0, accesos: 15,
+        par: [4, 4], nuevo: 4, puestos: 4,
+        celdas: [[0, 1, "0"], [4, 5, "4"], [6, 7, "6"]],
+        bloque: [2, 7],
+        detalle: "El otro 4 cae en la celda 4, donde ya está el primero. La distancia es 0 y el algoritmo para. No se reconstruye. Diez lecturas y cinco escrituras: 15 accesos.",
+        invariante: "La distancia 0 es la mínima. Los dos 4 son el repetido de la reducción."
+      }
+    ]
+  },
+  {
+    id: "malo",
+    etiqueta: "Reconstruye siempre",
+    puntos: [0, 8, 4, 2, 1],
+    vmin: -1,
+    vmax: 13,
+    frase: "El orden 0, 8, 4, 2, 1 reconstruye en cada inserción. Las escrituras son 2 + 3 + 4 + 5 = 14, que es n(n+1)/2 − 1 con n = 5. Con las 15 lecturas, 29 accesos.",
+    pasos: [
+      {
+        entra: "0 y 8", i: 2, phi: 3, delta: "8", lado: "4", celda: "0 y 2", escrituras: 2, accesos: 2,
+        par: [0, 8], nuevo: null, puestos: 2,
+        celdas: [[0, 4, "0"], [8, 12, "2"]],
+        bloque: null,
+        detalle: "Lado 4. El 0 cae en la celda 0 y el 8 en la 2. δ = 8.",
+        invariante: "δ = 8. Φ = 3."
+      },
+      {
+        entra: "4", i: 3, phi: 2, delta: "4", lado: "2", celda: "1", escrituras: 3, accesos: 10,
+        par: [0, 4], nuevo: 4, puestos: 3,
+        celdas: [[0, 2, "0"], [4, 6, "2"], [8, 10, "4"]],
+        bloque: [-4, 16],
+        detalle: "El 4 está a distancia 4 del 0 y del 8. δ baja de 8 a 4. Se reescriben las tres celdas, de lado 2.",
+        invariante: "δ = 4, la mitad del anterior. Cada celda tiene un punto."
+      },
+      {
+        entra: "2", i: 4, phi: 1, delta: "2", lado: "1", celda: "1", escrituras: 4, accesos: 19,
+        par: [0, 2], nuevo: 2, puestos: 4,
+        celdas: [[0, 1, "0"], [2, 3, "2"], [4, 5, "4"], [8, 9, "8"]],
+        bloque: [-2, 8],
+        detalle: "El 2 está a distancia 2 del 0. δ baja de 4 a 2. Se reescriben las cuatro celdas.",
+        invariante: "δ = 2. Otra vez la mitad, y Φ = 1."
+      },
+      {
+        entra: "1", i: 5, phi: 0, delta: "1", lado: "1/2", celda: "1", escrituras: 5, accesos: 29,
+        par: [0, 1], nuevo: 1, puestos: 5,
+        celdas: [[0, 0.5, "0"], [1, 1.5, "2"], [2, 2.5, "4"], [4, 4.5, "8"], [8, 8.5, "16"]],
+        bloque: [-1, 4],
+        detalle: "El 1 está a distancia 1 del 0. δ baja a 1 y se reescriben las cinco celdas. Escrituras 14, lecturas 15, accesos 29.",
+        invariante: "Φ = 0. El par más cercano es (0, 1), a distancia 1. Las n − 2 inserciones reconstruyeron."
+      }
+    ]
+  }
+];
+
+let caso = casos[0];
+let paso = 0;
+
+function el(nombre, attrs) {
+  const nodo = document.createElementNS(NS, nombre);
+  for (const [k, v] of Object.entries(attrs)) nodo.setAttribute(k, v);
+  return nodo;
+}
+
+function xDe(v) {
+  const m = 36;
+  const ancho = 860 - 2 * m;
+  return m + (v - caso.vmin) / (caso.vmax - caso.vmin) * ancho;
+}
+
+function dibujar() {
+  const svg = document.getElementById("recta");
+  svg.replaceChildren();
+  const p = caso.pasos[paso];
+  const y = 78;
+
+  if (p.bloque) {
+    const x1 = Math.max(8, xDe(p.bloque[0]));
+    const x2 = Math.min(852, xDe(p.bloque[1]));
+    svg.append(el("rect", {
+      x: x1, y: 36, width: Math.max(0, x2 - x1), height: 78,
+      fill: "rgba(37,99,235,0.13)", stroke: "#2563eb", "stroke-width": 1
+    }));
+  }
+
+  svg.append(el("line", { x1: 28, y1: y, x2: 832, y2: y, stroke: "#a8a29e", "stroke-width": 2 }));
+
+  p.celdas.forEach(([a, b, nombre]) => {
+    const x1 = xDe(a);
+    const x2 = xDe(b);
+    svg.append(el("rect", {
+      x: x1, y: y + 28, width: Math.max(8, x2 - x1), height: 22,
+      fill: "#fff", stroke: "#a8a29e"
+    }));
+    const etiqueta = el("text", {
+      x: (x1 + Math.max(x1 + 8, x2)) / 2, y: y + 43, "text-anchor": "middle",
+      "font-size": 11, fill: "#57534e", "font-family": "ui-monospace, monospace"
+    });
+    etiqueta.textContent = nombre;
+    svg.append(etiqueta);
+  });
+
+  const [u, v] = p.par;
+  if (u !== v) {
+    svg.append(el("line", {
+      x1: xDe(u), y1: y - 28, x2: xDe(v), y2: y - 28,
+      stroke: "#2563eb", "stroke-width": 2
+    }));
+  }
+
+  const copias = {};
+  caso.puntos.forEach((valor, indice) => {
+    const copia = copias[valor] || 0;
+    copias[valor] = copia + 1;
+    const puesto = indice < p.puestos;
+    const esNuevo = indice === p.puestos - 1 && p.nuevo !== null;
+    const cx = xDe(valor);
+    const cy = y - copia * 18;
+    svg.append(el("circle", {
+      cx, cy, r: 7,
+      fill: puesto ? (esNuevo ? "#fff7ed" : "#1c1917") : "#fff",
+      stroke: esNuevo ? "#ea580c" : (puesto ? "#1c1917" : "#d6d3d1"),
+      "stroke-width": 3
+    }));
+    if (copia === 0) {
+      const nombre = el("text", {
+        x: cx, y: y - 46, "text-anchor": "middle",
+        "font-size": 13, fill: puesto ? "#1c1917" : "#a8a29e"
+      });
+      nombre.textContent = String(valor);
+      svg.append(nombre);
+    }
+  });
+
+  document.getElementById("detalle").textContent = p.detalle;
+  document.getElementById("invariante").textContent = p.invariante;
+  document.getElementById("delta").textContent = p.delta;
+  document.getElementById("phi").textContent = String(p.phi);
+  document.getElementById("escrituras").textContent = String(p.escrituras);
+  document.getElementById("accesos").textContent = String(p.accesos);
+  document.getElementById("btnPaso").disabled = paso === caso.pasos.length - 1;
+
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.replaceChildren();
+  caso.pasos.forEach((fila, k) => {
+    const tr = document.createElement("tr");
+    if (k === paso) tr.className = "actual";
+    [k, fila.entra, fila.i, fila.phi, fila.delta, fila.lado, fila.celda, fila.escrituras]
+      .forEach((valor) => {
+        const td = document.createElement("td");
+        td.textContent = String(valor);
+        tr.append(td);
+      });
+    cuerpo.append(tr);
+  });
+}
+
+function mostrarCaso(id) {
+  caso = casos.find((c) => c.id === id);
+  paso = 0;
+  document.querySelectorAll("#casos button").forEach((b) => {
+    b.classList.toggle("activo", b.dataset.id === id);
+  });
+  document.getElementById("frase").textContent = caso.frase;
+  dibujar();
+}
+
+document.getElementById("casos").append(...casos.map((c) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = c.etiqueta;
+  b.dataset.id = c.id;
+  b.addEventListener("click", () => mostrarCaso(c.id));
+  return b;
+}));
+
+document.getElementById("btnPaso").addEventListener("click", () => {
+  if (paso < caso.pasos.length - 1) {
+    paso += 1;
+    dibujar();
+  }
+});
+document.getElementById("btnReinicio").addEventListener("click", () => {
+  paso = 0;
+  dibujar();
+});
+
+mostrarCaso("texto");
+</script>
+</body>
+</html>
