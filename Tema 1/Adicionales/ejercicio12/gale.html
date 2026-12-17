@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gale-Shapley con listas incompletas</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0;
+    font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    background: #f7f4ee;
+    color: #1c1917;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  h2 { margin: 22px 0 8px; font-size: 1.05rem; }
+  .lede { margin: 0 0 18px; color: #44403c; }
+  .pasos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; background: #fff; border: 1px solid #d6d3d1; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  .listas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 680px) { .listas { grid-template-columns: 1fr; } }
+  .persona {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 10px 12px;
+  }
+  .persona.libre { border-style: dashed; }
+  .persona.propone { outline: 2px solid #ea580c; outline-offset: 2px; }
+  .persona.recibe { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .persona.junto { background: #dbeafe; border-color: #93c5fd; }
+  .persona.solo { background: #f5f5f4; }
+  .quien { font-family: ui-monospace, monospace; font-weight: 600; }
+  .meta { color: #57534e; font-size: 0.92rem; margin-top: 2px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .tarjetas { grid-template-columns: 1fr 1fr; } }
+  article {
+    background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 12px 14px;
+  }
+  article h3 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: #57534e; }
+  .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 1.15rem; }
+  .detalle { margin: 12px 0 0; color: #44403c; }
+  .tabla { overflow-x: auto; margin-top: 16px; background: #fff; border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; font-variant-numeric: tabular-nums; }
+  th { font-size: 0.82rem; color: #57534e; font-weight: 600; }
+  tr.actual { background: #fff7ed; }
+  .nota { color: #44403c; margin: 14px 0 0; }
+  .error { color: #9f1239; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gale-Shapley con listas incompletas</h1>
+  <p class="lede">La instancia de <code>gale.py</code>. Φ empieza en 6 y la cola es a1, a2, a3. Cada paso es una fila de la tabla del texto.</p>
+  <div class="pasos">
+    <button type="button" id="btnPaso">Proponer</button>
+    <button type="button" id="btnReinicio">Reiniciar</button>
+  </div>
+  <p class="detalle" id="detalle"></p>
+  <div class="listas">
+    <section>
+      <h2>Proponentes</h2>
+      <div id="ladoA"></div>
+    </section>
+    <section>
+      <h2>Receptores</h2>
+      <div id="ladoB"></div>
+    </section>
+  </div>
+  <div class="tarjetas">
+    <article><h3>Φ</h3><div class="num" id="phi"></div></article>
+    <article><h3>propuestas</h3><div class="num" id="hechas"></div></article>
+    <article><h3>libres</h3><div class="num" id="libres"></div></article>
+    <article><h3>resultado</h3><div class="num" id="resultado"></div></article>
+  </div>
+  <div class="tabla">
+    <table>
+      <thead>
+        <tr>
+          <th>paso</th><th>propone</th><th>a</th><th>tenía</th><th>se queda con</th><th>Φ</th><th>qué pasa</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpo"></tbody>
+    </table>
+  </div>
+  <p class="nota" id="frase"></p>
+</main>
+<script>
+const PREF_A = [[0, 1], [0, 1], [1, 0]];
+const PREF_B = [[1, 0], [0, 2, 1], [2]];
+const NA = ["a1", "a2", "a3"];
+const NB = ["b1", "b2", "b3"];
+
+const ESPERADO = [
+  { a: 0, b: 0, que: "acepta", phi: 5, queda: 0 },
+  { a: 1, b: 0, que: "cambia", phi: 4, queda: 1 },
+  { a: 2, b: 1, que: "acepta", phi: 3, queda: 2 },
+  { a: 0, b: 1, que: "cambia", phi: 2, queda: 0 },
+  { a: 2, b: 0, que: "rechaza: no lo lista", phi: 1, queda: 1 },
+];
+
+function listaA(a) {
+  return PREF_A[a].map((b) => NB[b]).join(" > ");
+}
+function listaB(b) {
+  return PREF_B[b].map((a) => NA[a]).join(" > ");
+}
+
+function correr() {
+  const rango = PREF_B.map((lista) => {
+    const lugar = new Map();
+    lista.forEach((a, i) => lugar.set(a, i));
+    return lugar;
+  });
+  const siguiente = [0, 0, 0];
+  const parejaB = [null, null, null];
+  const parejaA = [null, null, null];
+  let phi = PREF_A.reduce((s, lista) => s + lista.length, 0);
+  const libres = [];
+  PREF_A.forEach((lista, a) => { if (lista.length) libres.push(a); });
+  const estados = [{
+    phi, libres: libres.slice(), parejaA: parejaA.slice(), paso: null,
+  }];
+  const traza = [];
+
+  while (libres.length) {
+    const a = libres.shift();
+    if (siguiente[a] >= PREF_A[a].length) continue;
+    const b = PREF_A[a][siguiente[a]];
+    siguiente[a] += 1;
+    phi -= 1;
+    const actual = parejaB[b];
+    let que;
+    if (!rango[b].has(a)) {
+      que = "rechaza: no lo lista";
+      if (siguiente[a] < PREF_A[a].length) libres.push(a);
+    } else if (actual === null || rango[b].get(a) < rango[b].get(actual)) {
+      if (actual === null) que = "acepta";
+      else {
+        que = "cambia";
+        parejaA[actual] = null;
+        if (siguiente[actual] < PREF_A[actual].length) libres.push(actual);
+      }
+      parejaB[b] = a;
+      parejaA[a] = b;
+    } else {
+      que = "rechaza: prefiere a su pareja";
+      if (siguiente[a] < PREF_A[a].length) libres.push(a);
+    }
+    const paso = { a, b, tenia: actual, queda: parejaB[b], phi, que };
+    traza.push(paso);
+    estados.push({
+      phi, libres: libres.slice(), parejaA: parejaA.slice(), paso,
+    });
+  }
+  return { estados, traza };
+}
+
+const corrida = correr();
+const coincide = corrida.traza.length === ESPERADO.length && corrida.traza.every((p, i) => {
+  const e = ESPERADO[i];
+  return p.a === e.a && p.b === e.b && p.que === e.que && p.phi === e.phi && p.queda === e.queda;
+}) && corrida.estados.at(-1).parejaA.every((b, a) => b === [1, 0, null][a])
+  && corrida.estados[0].phi === 6
+  && corrida.estados.at(-1).phi === 1;
+
+let indice = 0;
+
+function parejaTexto(parejaA) {
+  return NA.map((nombre, a) => {
+    const b = parejaA[a];
+    return b === null ? nombre + " solo" : nombre + "–" + NB[b];
+  }).join(", ");
+}
+
+function pintar() {
+  const estado = corrida.estados[indice];
+  const paso = estado.paso;
+  const ladoA = document.getElementById("ladoA");
+  const ladoB = document.getElementById("ladoB");
+  ladoA.replaceChildren();
+  ladoB.replaceChildren();
+
+  const ocupadoB = new Map();
+  estado.parejaA.forEach((b, a) => { if (b !== null) ocupadoB.set(b, a); });
+
+  NA.forEach((nombre, a) => {
+    const card = document.createElement("div");
+    const libre = estado.libres.includes(a);
+    const junto = estado.parejaA[a] !== null;
+    card.className = "persona" + (paso && paso.a === a ? " propone" : "") + (libre ? " libre" : "") + (junto ? " junto" : " solo");
+    const con = estado.parejaA[a] === null ? "solo" : NB[estado.parejaA[a]];
+    card.innerHTML = `<div class="quien">${nombre}</div><div class="meta">lista: ${listaA(a)}</div><div class="meta">con: ${con}</div>`;
+    ladoA.appendChild(card);
+  });
+  NB.forEach((nombre, b) => {
+    const card = document.createElement("div");
+    const companero = ocupadoB.has(b) ? NA[ocupadoB.get(b)] : "solo";
+    card.className = "persona" + (paso && paso.b === b ? " recibe" : "") + (ocupadoB.has(b) ? " junto" : " solo");
+    card.innerHTML = `<div class="quien">${nombre}</div><div class="meta">lista: ${listaB(b)}</div><div class="meta">con: ${companero}</div>`;
+    ladoB.appendChild(card);
+  });
+
+  document.getElementById("phi").textContent = String(estado.phi);
+  document.getElementById("hechas").textContent = String(indice);
+  document.getElementById("libres").textContent = estado.libres.length ? estado.libres.map((a) => NA[a]).join(", ") : "nadie";
+  document.getElementById("resultado").textContent = parejaTexto(estado.parejaA);
+
+  const cuerpo = document.getElementById("cuerpo");
+  cuerpo.replaceChildren();
+  corrida.traza.slice(0, indice).forEach((p, i) => {
+    const tr = document.createElement("tr");
+    if (i === indice - 1) tr.className = "actual";
+    const tenia = p.tenia === null ? "—" : NA[p.tenia];
+    const queda = p.queda === null ? "—" : NA[p.queda];
+    tr.innerHTML = `<td>${i + 1}</td><td>${NA[p.a]}</td><td>${NB[p.b]}</td><td>${tenia}</td><td>${queda}</td><td>${p.phi}</td><td>${p.que}</td>`;
+    cuerpo.appendChild(tr);
+  });
+
+  const detalle = document.getElementById("detalle");
+  if (!coincide) {
+    detalle.textContent = "La corrida no coincide con la tabla del texto.";
+    detalle.className = "detalle error";
+  } else if (!paso) {
+    detalle.className = "detalle";
+    detalle.textContent = "Todavía no hay propuestas. Φ = 6. Libres: a1, a2, a3. b1 no lista a a3, y a3 no lista a b3.";
+  } else {
+    detalle.className = "detalle";
+    const tenia = paso.tenia === null ? "nadie" : NA[paso.tenia];
+    detalle.textContent = `Paso ${indice}. ${NA[paso.a]} le propone a ${NB[paso.b]}, que tenía a ${tenia}. ${paso.que}. Φ = ${paso.phi}.`;
+  }
+
+  const frase = document.getElementById("frase");
+  if (indice === corrida.traza.length && coincide) {
+    frase.textContent = "Φ termina en 1. A a2 le queda proponerle a b2, y ya está con b1. El resultado es a1–b2, a2–b1, a3 solo y b3 solo. (a3, b1) queda fuera: b1 no lo lista.";
+  } else {
+    frase.textContent = "El borde naranja propone y el azul recibe. Quien está libre lleva el borde punteado.";
+  }
+  document.getElementById("btnPaso").disabled = indice >= corrida.estados.length - 1;
+}
+
+document.getElementById("btnPaso").addEventListener("click", () => {
+  if (indice < corrida.estados.length - 1) indice += 1;
+  pintar();
+});
+document.getElementById("btnReinicio").addEventListener("click", () => {
+  indice = 0;
+  pintar();
+});
+pintar();
+</script>
+</body>
+</html>
