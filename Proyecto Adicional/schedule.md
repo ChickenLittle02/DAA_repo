@@ -18,6 +18,14 @@ Las conferencias se leen en la carpeta [`2026/`](../2026) de este repositorio, e
 
 El sitio es HTML, CSS y JavaScript, con el dibujo en SVG, y se abre en el navegador.
 
+## Cómo tiene que sentirse cada día
+
+Cada sello que se construye sigue las mismas pautas de juego, además del paso crítico y de la bitácora.
+
+La portada cuenta de qué va la guardia, en párrafos, para que una persona que quiera jugar entienda el envío y las tres noches antes de elegir. Cada nivel se presenta con un relato: la noche, el problema y lo que se puede hacer, en forma de historia. En la partida el jugador decide sobre las piezas. Un error no deja avanzar: la escena dice por qué está mal y qué debería hacer. Cada partida admite cinco errores. Al quinto se pierde y hay que empezarla de nuevo. El resultado dice si terminó, si ganó y si perdió. Las explicaciones de la escena hablan como alguien en la guardia: qué acaba de pasar y por qué esa elección cerró o rompió la noche.
+
+Un día cierra el sello cuando hay una elección del jugador, la regla de los cinco errores y una forma de ganar ligada al paso crítico.
+
 ## Semana 1. Cascarón y los seis sellos
 
 El envío se fija el día 1. Las escenas posteriores leen esos mismos expedientes, plazos, pasillos y grosores. Esta semana tiene tres días de un solo bloque y dos días de dos sellos, que es la misma mezcla que las semanas siguientes.
@@ -26,31 +34,31 @@ El envío se fija el día 1. Las escenas posteriores leen esos mismos expediente
 
 Leer [`2026/plan.md`](../2026/plan.md). Definir el envío: expedientes con sello y grosor, la tabla de disputas vacía, la fila de firmas, lectores con duración y plazo, el grafo de salas y pasillos con capacidad, y los dos carritos. Dejar el formato de la bitácora: instancia por sello y hueco para la prueba.
 
-La página abre las tres noches, el plano del archivo en SVG y la bitácora vacía. La partida avanza paso a paso. La lista de sellos existe desde este día, y un sello se marca solo cuando una escena avisa que ocurrió su paso crítico. Exportar guarda la instancia aunque la prueba siga en blanco.
+La página abre con una portada que cuenta la guardia en párrafos, deja elegir sala y presenta cada nivel con un relato. El recorrido del envío termina con tres encargos: el jugador los pone en la pila, los carritos o el plano. Un cruce no avanza, cuenta como error y, al quinto, pierde el recorrido. La lista de sellos existe desde este día, y un sello se marca solo cuando una escena avisa que ocurrió su paso crítico. Exportar guarda la instancia aunque la prueba siga en blanco.
 
 ### Día 2. El ciclo
 
-Leer [`2026/02-oficio-algoritmico`](../2026/02-oficio-algoritmico) y [`2026/05-cotas-minimas`](../2026/05-cotas-minimas). La pila se parte, cada mitad se ordena y la mezcla las junta. Cuando la mezcla toma el frente derecho y a la izquierda quedan \(k\) expedientes, esos \(k\) se iluminan. Al terminar, la tabla de disputas está llena. La bitácora guarda la permutación y la tabla, con el hueco del invariante, de \(T(n)=2T(n/2)+O(n)\) y de \(\lceil\log_2 n!\rceil\). Escribir esa prueba antes de cerrar el día.
+Leer [`2026/02-oficio-algoritmico`](../2026/02-oficio-algoritmico) y [`2026/05-cotas-minimas`](../2026/05-cotas-minimas). El relato cuenta quién entrega la pila de expedientes, qué trae, quién la recibe, que la misión principal es ordenar, qué es una disputa y para qué se mezcla. El jugador elige el punto de cada corte y ve crecer el árbol en bloques. En cada mezcla elige el frente que sale. Sacar el sello mayor no avanza y cuenta como error. Cuando sale el frente derecho, elige el número que pone en la tabla. Una cuenta falsa tampoco avanza. Al quinto error pierde y tiene que empezar de nuevo. Si parte, mezcla bien, cuenta bien y llena la tabla, gana. La bitácora guarda la permutación y la tabla, con el hueco del invariante, de \(T(n)=2T(n/2)+O(n)\) y de \(\lceil\log_2 n!\rceil\). Escribir esa prueba antes de cerrar el día.
 
 ### Día 3. Correctitud y Goloso
 
 Dos sellos, cada uno con su paso crítico.
 
-Leer [`2026/03-correctitud`](../2026/03-correctitud). La fila de firmas, el contador de Boyer-Moore y el candidato en el escritorio. El atajo que mira solo el contador final se equivoca en el envío preparado, y la escena marca el paso en que el invariante deja de sostenerlo. En la misma escena, Gale-Shapley cierra el sello: potencial, estabilidad y optimalidad de quien propone. La bitácora guarda la fila y ese caso. Escribir la prueba.
+Leer [`2026/03-correctitud`](../2026/03-correctitud). El relato presenta la fila de firmas. El jugador mueve el contador de Boyer-Moore y decide si cree el atajo del candidato final. En el envío preparado, ese atajo se equivoca: creerle pierde el sello. Seguir el invariante marca el paso en que deja de sostenerlo. En la misma escena, Gale-Shapley cierra el sello: potencial, estabilidad y optimalidad de quien propone. La bitácora guarda la fila y ese caso. Escribir la prueba.
 
-Leer [`2026/09-golosos`](../2026/09-golosos). Los lectores, con duración y plazo, sobre una línea de tiempo. El algoritmo los ordena por plazo. Si el jugador propone un orden con una inversión, la escena adelanta el intercambio y muestra que el retraso máximo no empeora. Belady queda en la misma escena, como el otro goloso de este sello. Escribir el intercambio.
+Leer [`2026/09-golosos`](../2026/09-golosos). El relato presenta a los lectores, con duración y plazo. El jugador propone el orden de atención. Si deja una inversión de plazos, puede perder. Si la deshace, la escena muestra que el retraso máximo no empeora. Belady queda en la misma escena, como el otro goloso de este sello. Escribir el intercambio.
 
 ### Día 4. Flujo
 
-Leer [`2026/13-dinic`](../2026/13-dinic) y [`2026/14-push-relabel`](../2026/14-push-relabel). El plano muestra la capacidad de cada pasillo. Un camino empuja flujo y se queda lejos del máximo. Después se dibuja la red por niveles, se aumenta por los caminos de la fase y, al cerrar, se colorean los pasillos del corte en la red residual. El número del corte queda al lado del flujo. El mismo día termina con un empujón y una reetiqueta en ese plano, para dejar escrito el potencial de las alturas sin reabrir el sello. La bitácora guarda el grafo, el flujo y el corte. Escribir el certificado de Max-Flow Min-Cut.
+Leer [`2026/13-dinic`](../2026/13-dinic) y [`2026/14-push-relabel`](../2026/14-push-relabel). El relato presenta el plano y la capacidad de cada pasillo. El jugador elige por dónde empujar. Un camino malo se queda lejos del máximo, y un envío que no se puede deshacer atasca la noche. Después se dibuja la red por niveles, se aumenta por los caminos de la fase y, al cerrar, se colorean los pasillos del corte en la red residual. El número del corte queda al lado del flujo. El mismo día termina con un empujón y una reetiqueta en ese plano, para dejar escrito el potencial de las alturas sin reabrir el sello. La bitácora guarda el grafo, el flujo y el corte. Escribir el certificado de Max-Flow Min-Cut.
 
 ### Día 5. Números y recorridos, y Aproximación
 
 Dos sellos, y al final la exportación de los seis.
 
-Leer [`2026/19-reducciones-numeros`](../2026/19-reducciones-numeros). Dos carritos de la misma carga. Desde una suma de subconjuntos con meta \(T\) y suma \(S\) entran los legajos de grosor \(T+1\) y \(S-T+1\). La escena marca que no caben juntos y que el carrito del legajo \(S-T+1\) completa exactamente \(T\). El ciclo hamiltoniano hacia TSP y el paso a la mochila quedan en la misma escena, porque son este sello. Escribir las dos direcciones.
+Leer [`2026/19-reducciones-numeros`](../2026/19-reducciones-numeros). El relato presenta los dos carritos. Desde una suma de subconjuntos con meta \(T\) y suma \(S\) entran los legajos de grosor \(T+1\) y \(S-T+1\). El jugador reparte. Poner esos dos legajos juntos pierde la noche. Separados, la escena marca que no caben juntos y que el carrito del legajo \(S-T+1\) completa exactamente \(T\). El ciclo hamiltoniano hacia TSP y el paso a la mochila quedan en la misma escena, porque son este sello. Escribir las dos direcciones.
 
-Leer [`2026/21-aproximacion`](../2026/21-aproximacion). Un emparejamiento maximal ilumina sus aristas y mete los dos extremos en el cubrimiento. La razón \(2\) sale de comparar el cubrimiento con el tamaño del emparejamiento. Las razones \(H_n\) y \(2-1/m\) cierran el mismo sello. Escribir los cinco pasos.
+Leer [`2026/21-aproximacion`](../2026/21-aproximacion). El relato presenta el grafo de disputas. El jugador elige aristas que no se toquen. De cada una entran al cubrimiento los dos extremos. Dejar una disputa sin cubrir pierde el sello. La razón \(2\) sale de comparar el cubrimiento con el tamaño del emparejamiento. Las razones \(H_n\) y \(2-1/m\) cierran el mismo sello. Escribir los cinco pasos.
 
 Exportar la partida de los seis. Comprobar que se puede exponer uno por noche: El ciclo o Correctitud, Goloso o Flujo, Números y recorridos o Aproximación. Declarar la ayuda de IA, como pide [`2026/plan.md`](../2026/plan.md).
 

@@ -14,7 +14,7 @@ Cada sello de abajo dice a qué capítulo de [`2026/`](../2026) corresponde. Al 
 
 ## Qué se desarrolla
 
-Un sitio jugable. El estudiante es el archivista de guardia. Hay un solo envío, y las tres noches le hacen preguntas distintas sobre los mismos objetos. No es una lista de ejercicios disfrazada: cada sello se marca solo si en la partida ocurrió el paso del que sale la demostración. La bitácora guarda la instancia y deja el texto de la prueba en blanco, para escribirlo a mano.
+Un sitio jugable. El estudiante es el archivista de guardia. Hay un solo envío, y las tres noches le hacen preguntas distintas sobre los mismos objetos. Se entra como a un juego: la portada cuenta de qué va la guardia, cada nivel se presenta con un relato y la partida pide decisiones que pueden ganar o perder. Cada sello se marca solo si en la partida ocurrió el paso del que sale la demostración. La bitácora guarda la instancia y deja el texto de la prueba en blanco, para escribirlo a mano.
 
 El envío tiene expedientes con sello y grosor, disputas entre ellos, lectores que llegan con plazo, pasillos con capacidad y un vigilante que recorre las salas.
 
@@ -37,33 +37,47 @@ Los otros doce sellos siguen descritos en las noches. Entran después, sobre el 
 
 ## Cómo se desarrolla
 
-El juego es un sitio web. Se escribe en HTML, CSS y JavaScript, y se abre en el navegador: en la exposición no hay nada que instalar. El dibujo va en SVG, para que la pila, las salas, los pasillos y los carritos se vean nítidos, se animen y se pueda hacer clic en ellos. La partida avanza paso a paso. Un sello se marca cuando en la escena ocurrió el paso crítico, y la bitácora, en el mismo sitio, guarda esa instancia y deja el texto de la prueba en blanco. Se puede exportar.
+El juego es un sitio web. Se escribe en HTML, CSS y JavaScript, y se abre en el navegador: en la exposición no hay nada que instalar. El dibujo va en SVG, para que la pila, las salas, los pasillos y los carritos se vean nítidos, se animen y se pueda hacer clic en ellos. Un sello se marca cuando en la escena ocurrió el paso crítico, y la bitácora, en el mismo sitio, guarda esa instancia y deja el texto de la prueba en blanco. Se puede exportar.
 
 El orden es el de las noches. Primero el cascarón: un envío de expedientes con sello y grosor, el plano del archivo y la bitácora vacía. Después las seis escenas, cada una sobre ese mismo envío. El calendario de tres semanas está en [`schedule.md`](schedule.md). La primera semana cierra el cascarón y los seis sellos. Las otras dos se reparten el resto, con la misma carga de días.
 
-### El ciclo
+## Cómo se juega
 
-La escena es la pila de expedientes y la tabla de disputas, vacía al empezar. El jugador parte la pila en dos, ve cada mitad ordenarse y luego la mezcla. Cuando la mezcla toma el frente derecho y a la izquierda quedan \(k\) expedientes, esos \(k\) se iluminan: son las disputas de ese expediente en la otra mitad. Al terminar, la tabla está llena y la bitácora tiene la permutación, la tabla y el hueco para el invariante, la recurrencia \(T(n)=2T(n/2)+O(n)\) y la cota \(\lceil\log_2 n!\rceil\).
+El sitio se recorre por pantallas: portada, salas, relato, partida y resultado. Quien entra tiene que entender, sin haber leído el curso, que está en una guardia nocturna y que puede ganar o perder.
+
+La **portada** presenta el juego en párrafos. Dice dónde está el jugador, qué piezas hay sobre el mostrador y que cada nivel es un sello sobre esas mismas piezas. De ahí se puede elegir una sala o conocer el envío.
+
+Cada **nivel** se abre con un relato, escrito en párrafos. El relato cuenta la noche, el problema y lo que el jugador puede hacer, en el tono de una historia. Una persona que quiera jugar tiene que poder leerlo y querer entrar.
+
+La **partida** es interactiva. El jugador decide sobre las piezas: elige un frente, pone un encargo en un escritorio, propone un orden, empuja por un pasillo o reparte carritos. Esa decisión tiene consecuencia. Si cierra el paso crítico, gana. Si deja la escena en un estado que el problema no admite, comete un error: la partida no avanza, se dice por qué eso está mal y qué debería hacer. Cada partida admite cinco errores. Al quinto, se pierde y hay que empezarla de nuevo. Esta regla vale para El ciclo, para el recorrido del envío y para cada sello que se construya después. La partida se juega eligiendo sobre las piezas.
+
+El **resultado** dice si la partida terminó, si ganó y si perdió. Cuando hay sello, dice también si quedó marcado. Salir a medias deja la partida incompleta. Perder permite volver a intentarlo. Ganar un sello guarda la instancia; la prueba sigue en blanco.
+
+Las explicaciones dentro de la partida hablan como una persona en la guardia: qué acaba de pasar, qué se iluminó y por qué esa elección cerró o rompió la noche. El mismo criterio vale para cada sello que se construya después.
+
+### El ciclo, en la partida
+
+La escena es la pila de expedientes y la tabla de disputas, vacía al empezar. El relato dice quién entrega la pila, qué expedientes trae y que el jugador es el archivista que la recibe. La misión principal es ordenar la pila por sello. Para esa misión se parte la fila y se rellena la tabla. Una disputa es un par en el que el expediente de más a la izquierda tiene sello mayor que otro de más a la derecha. El jugador elige en qué punto parte cada tramo, y el árbol muestra cada tramo en bloques, como \(\lvert 4 \rvert 1 \rvert 7 \rvert 3 \rvert\). En cada mezcla elige qué frente sale, y tiene que salir el de sello menor. Cuando sale el frente derecho, elige el número que pone en la tabla. Un frente mayor o una cuenta falsa cuentan como error y no avanzan. Al quinto error pierde. Si ordena, cuenta bien y llena la tabla, gana. La bitácora guarda la permutación, la tabla y el hueco para el invariante, la recurrencia \(T(n)=2T(n/2)+O(n)\) y la cota \(\lceil\log_2 n!\rceil\).
 
 ### Correctitud
 
-La escena es la fila de firmas de los notarios. El contador de Boyer-Moore sube o baja con cada firma, y el candidato se ve en el escritorio. Hay un atajo que mira solo el contador final y declara ganador. La escena incluye un envío en el que ese atajo se equivoca, y marca el paso en el que el invariante deja de sostenerlo. La bitácora guarda la fila y el hueco para el invariante y para ese caso.
+La escena es la fila de firmas de los notarios. El contador de Boyer-Moore sube o baja con cada firma, y el candidato se ve en el escritorio. El jugador decide si sigue el contador o si cree el atajo que mira solo el final. En el envío preparado, creerle al atajo pierde el sello. Seguir el invariante marca el paso en el que el atajo deja de sostenerse. La bitácora guarda la fila y el hueco para el invariante y para ese caso.
 
 ### Goloso
 
-La escena es la cola de lectores, cada uno con duración y plazo, sobre una línea de tiempo. El algoritmo los ordena por plazo y los coloca. El jugador puede proponer otro orden. Si ese orden tiene una inversión, la escena adelanta el intercambio y muestra que el retraso máximo no empeora al deshacerla. La bitácora guarda plazos, duraciones y el hueco para el intercambio.
+La escena es la cola de lectores, cada uno con duración y plazo, sobre una línea de tiempo. El jugador propone el orden de atención. Un orden con plazos invertidos se puede corregir cambiando dos vecinos, y al deshacer la inversión el retraso máximo no empeora. Dejar la inversión pierde la noche. La bitácora guarda plazos, duraciones y el hueco para el intercambio.
 
 ### Flujo
 
-La escena es el plano de salas y pasillos, con la capacidad escrita en cada pasillo. Primero se empuja flujo por un camino que deja el envío lejos del máximo. Después se dibuja la red por niveles y se aumenta por caminos de la fase. Al cerrarse, los pasillos del corte, leídos en la red residual, se colorean, y el número del corte queda al lado del flujo. La bitácora guarda el grafo, el flujo y el corte, y el hueco para Max-Flow Min-Cut.
+La escena es el plano de salas y pasillos, con la capacidad escrita en cada pasillo. El jugador elige por dónde empujar. Un primer camino deja el envío lejos del máximo. Si no puede deshacer un envío mal mandado, la noche se atasca. Después se dibuja la red por niveles y se aumenta por caminos de la fase. Al cerrarse, los pasillos del corte, leídos en la red residual, se colorean, y el número del corte queda al lado del flujo. La bitácora guarda el grafo, el flujo y el corte, y el hueco para Max-Flow Min-Cut.
 
 ### Números y recorridos
 
-La escena son dos carritos de la misma carga y los expedientes con su grosor. Se parte de una suma de subconjuntos con meta \(T\) y suma \(S\), y se ven entrar los dos legajos de grosor \(T+1\) y \(S-T+1\). El jugador reparte. La escena marca que esos dos legajos no caben juntos y que el carrito del legajo \(S-T+1\) completa exactamente \(T\). La bitácora guarda \(S\), \(T\), los grosores y el hueco para las dos direcciones de la reducción.
+La escena son dos carritos de la misma carga y los expedientes con su grosor. Se parte de una suma de subconjuntos con meta \(T\) y suma \(S\), y se ven entrar los dos legajos de grosor \(T+1\) y \(S-T+1\). El jugador reparte. Si pone esos dos legajos juntos, el carrito se pasa y pierde. Separados, la escena marca que no caben juntos y que el carrito del legajo \(S-T+1\) completa exactamente \(T\). La bitácora guarda \(S\), \(T\), los grosores y el hueco para las dos direcciones de la reducción.
 
 ### Aproximación
 
-La escena es el grafo de disputas. Se calcula un emparejamiento maximal: las aristas elegidas se iluminan y, de cada una, entran al cubrimiento los dos extremos. Al lado se ve el tamaño del emparejamiento, que es una cota del óptimo, y la razón \(2\) sale de comparar el cubrimiento con esa cota. La bitácora guarda el grafo, el emparejamiento, el cubrimiento y el hueco para los cinco pasos de la aproximación.
+La escena es el grafo de disputas. El jugador elige aristas que no se toquen. De cada arista elegida entran al cubrimiento los dos extremos. Si deja una disputa sin cubrir, pierde. El tamaño del emparejamiento es una cota del óptimo, y la razón \(2\) sale de comparar el cubrimiento con esa cota. La bitácora guarda el grafo, el emparejamiento, el cubrimiento y el hueco para los cinco pasos de la aproximación.
 
 ## Cómo se demuestra que da para aprobar
 
